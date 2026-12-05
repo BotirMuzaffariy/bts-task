@@ -53,13 +53,14 @@ interface Geocoder {
 - Android: `SearchFactory.getInstance().createSearchManager(SearchManagerType.COMBINED)`;
   reverse via `submit(Point, zoom, SearchOptions, listener)`, forward via `submit(text, Geometry, SearchOptions, listener)`.
 - iOS: `YMKSearchManager` in Swift `YandexGeocodingBridge`.
+- Both services return `null` when nothing is found and throw `MapServiceException` on network/service failure.
 - Address title = street + house; subtitle = locality/region (matches the card's two lines).
 
 ## Routing (`RouteProvider`)
 
 ```kotlin
 interface RouteProvider {
-    suspend fun buildRoute(from: DomainGeoPointM, to: DomainGeoPointM): DomainRouteM // polyline points + distance in meters
+    suspend fun buildRoute(from: DomainGeoPointM, to: DomainGeoPointM): DomainRouteM? // null = no route
 }
 ```
 

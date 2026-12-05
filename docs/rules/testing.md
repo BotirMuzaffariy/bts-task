@@ -34,3 +34,10 @@
 ## Implementation log
 
 _Append entries as work lands._
+
+- 2026-12-05 — Fakes: `FakeOrderRepository` (scripted insert results, records orders), `FakeOrderNumberGenerator`
+  (scripted sequence), `FakeRouteProvider` (suspend lambda: route / null / throw / suspend; counts cancellations).
+  Tests for `BaseViewModel` (state, buffered and non-replayed events), `DomainGeoPointM` distance,
+  `DomainOrderNumberM` validation, `RandomOrderNumberGenerator`, `CreateOrderUseCase` (validation, retries,
+  attempt limit) and `TrackRouteToDestinationUseCase` (threshold from the last calculation point, NotFound/Failed,
+  stale calculation cancelled). 33 tests, green on JVM and iOS simulator. `CollectEvents` is verified manually.

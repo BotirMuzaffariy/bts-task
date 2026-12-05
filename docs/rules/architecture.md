@@ -65,13 +65,11 @@ Kotlin adapters (`IosGeocoder`, `IosRouteProvider`) wrap them with `suspendCance
 shared/src/commonMain/kotlin/uz/muzaffariy/btstask/
 ├── App.kt                          # theme + navigation host
 ├── core/
-│   ├── mvi/                        # BaseViewModel, BaseState, BaseIntent, BaseEvent, CollectEvents
-│   ├── result/                     # typed results / domain errors
-│   └── util/                       # DispatcherProvider, distance formatting helpers
+│   └── mvi/                        # BaseViewModel, BaseState, BaseIntent, BaseEvent, CollectEvents
 ├── domain/
 │   ├── model/                      # DomainOrderM, DomainOrderNumberM, DomainAddressM, DomainGeoPointM, DomainRouteM
 │   ├── repository/                 # OrderRepository
-│   ├── service/                    # LocationTracker, LocationAvailability, Geocoder, RouteProvider
+│   ├── service/                    # LocationTracker, LocationAvailability, Geocoder, RouteProvider, OrderNumberGenerator
 │   └── usecase/                    # CreateOrderUseCase, TrackRouteToDestinationUseCase, …
 ├── data/
 │   ├── local/                      # AppDatabase, OrderDao, OrderEntity, database builder (expect)
@@ -112,3 +110,14 @@ iosApp/iosApp/Yandex/               # Swift: YandexMapViewFactory, YandexGeocodi
 ## Implementation log
 
 _Append entries as work lands: date, what was built, key files, gotchas._
+
+- 2026-12-05 — Domain layer (`domain/`): models `DomainGeoPointM` (+ haversine `distanceMetersTo`),
+  `DomainAddressM`, `DomainRouteM`, `DomainOrderNumberM` (value class, validated `F` + 5 digits),
+  `DomainOrderM`, `DomainNewOrderM` (order before insert, no id); `OrderRepository` with `InsertOrderResult`
+  (`Inserted` / `DuplicateNumber`); services `LocationTracker`, `LocationAvailability`, `Geocoder`,
+  `RouteProvider`, `MapServiceException`, `OrderNumberGenerator` + `RandomOrderNumberGenerator`.
+  Use cases: `CreateOrderUseCase` (validation → `MissingAddresses` / `MissingRoute`, unique number with up to
+  5 attempts, `createdAt` fixed once before retries) and `TrackRouteToDestinationUseCase` (takes the shared
+  location flow as a parameter; recalculates on the first fix and then only after ≥ 50 m from the last
+  calculation point; `mapLatest` cancels stale calculations; `MapServiceException` → `Failed` without ending
+  the flow). Time uses `kotlin.time.Instant`/`Clock` — no opt-in needed on Kotlin 2.4.

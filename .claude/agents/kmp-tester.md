@@ -41,7 +41,6 @@ readable unit tests in `shared/src/commonTest` that run on both JVM and iOS simu
 
 ```bash
 ./gradlew :shared:testAndroidHostTest          # always
-./gradlew :shared:iosSimulatorArm64Test        # when the slice has iOS-relevant common logic
 ```
 
 ## Report format
