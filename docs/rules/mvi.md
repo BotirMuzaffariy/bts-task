@@ -1,0 +1,88 @@
+# MVI (presentation pattern)
+
+## Flow
+
+```
+ View ──Intent──▶ ViewModel ──▶ use case / repository
+  ▲                 │   │
+  └──── State ──────┘   └──── Event (one-off) ────▶ View
+```
+
+- **State** — the complete, immutable screen state (`data class`). The UI renders only from it.
+- **Intent** — something the user did or the screen reported (`sealed interface`). The only input to a ViewModel.
+- **Event** — one-off command from ViewModel to UI that must not be replayed (navigation, open settings,
+  request permission, transient message). Sent through a `Channel`.
+
+Rules:
+1. Single source of truth: everything visible is in `State`. `remember` only for purely visual state
+   (e.g. scroll position, focus).
+2. State changes only via `updateState { copy(...) }` (atomic `MutableStateFlow.update`).
+3. No duplicated state: derive flows from `state` (`state.map { it.query }.distinctUntilChanged()`),
+   never keep a parallel private `MutableStateFlow` of the same value.
+4. Persistent facts (permission denied, error message on screen) are **state**; things that happen once
+   (navigate, open settings) are **events**.
+5. ViewModels contain no mapping code — they call `XxxUiMapper`.
+
+## Base types (`core/mvi/`)
+
+```kotlin
+interface BaseState
+interface BaseIntent
+interface BaseEvent
+
+abstract class BaseViewModel<State : BaseState, Intent : BaseIntent, Event : BaseEvent>(
+    initialState: State,
+) : ViewModel() {
+    val state: StateFlow<State>          // collected with collectAsStateWithLifecycle
+    val events: Flow<Event>              // Channel(BUFFERED).receiveAsFlow()
+    protected val currentState: State
+    abstract fun onIntent(intent: Intent)
+    protected fun updateState(reduce: State.() -> State)
+    protected fun sendEvent(event: Event)
+}
+```
+
+`CollectEvents(events) { … }` composable collects events with the lifecycle (STARTED) so they are not
+lost while the screen is in the background and not handled twice.
+
+## Contract file
+
+One `XxxContract.kt` per screen, top-level declarations:
+
+```kotlin
+data class OrderListState(...) : BaseState
+sealed interface OrderListIntent : BaseIntent { ... }
+sealed interface OrderListEvent : BaseEvent { ... }
+```
+
+Reading the contract tells you everything the screen can show, receive and emit. Adding a feature
+follows: contract → ViewModel `when` (compiler forces it) → UI.
+
+## Screen split
+
+- `XxxRoute(...)` — gets the ViewModel (`koinViewModel()`), collects `state` and `events`, translates
+  events into navigation callbacks / platform actions.
+- `XxxScreen(state, onIntent)` — stateless, previewable, no ViewModel or Koin references.
+
+## Naming
+
+| Thing | Name |
+|---|---|
+| Contract file | `OrderListContract.kt` |
+| State / Intent / Event | `OrderListState`, `OrderListIntent`, `OrderListEvent` |
+| Intent cases | past-tense user actions or reports: `SearchQueryChanged`, `OrderClicked`, `PermissionResultReceived` |
+| Event cases | imperative commands: `NavigateToOrderDetails`, `OpenAppSettings`, `RequestLocationPermission` |
+| ViewModel | `OrderListViewModel` |
+| UI model / mapper | `UiOrderM`, `OrderListUiMapper` (see [code-style.md](code-style.md) for model naming) |
+
+## UI models
+
+- Live only in presentation: `presentation/model/` when used by several screens (e.g. `UiAddressM`),
+  otherwise `presentation/feature/<feature>/model/` (e.g. `UiOrderM`, `UiOrderDetailsM`).
+- Hold display-ready values only (`distanceText = "20 KM"`, `numberText = "No. F15306"`, address lines);
+  no business logic, no Room/Yandex types. Immutable `data class`.
+- Produced by `XxxUiMapper` from domain models (`DomainXxxM`); domain and data never reference them.
+
+## Implementation log
+
+_Append entries as work lands._

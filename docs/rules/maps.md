@@ -1,0 +1,78 @@
+# Yandex MapKit (map, geocoding, routing)
+
+**Full** MapKit SDK on both platforms (routing and search are not in the lite variant).
+
+## Integration
+
+- **Android**: `com.yandex.android:maps.mobile:<version>-full` in `androidMain` of `shared`.
+  `MapKitFactory.setApiKey(BuildConfig.YANDEX_MAPKIT_API_KEY)` + `MapKitFactory.initialize(context)` in
+  `BtsApplication.onCreate()` (key read from `local.properties`, see [secrets.md](secrets.md)).
+- **iOS**: CocoaPods, `pod 'YandexMapsMobile', '<version>-full'` in `iosApp/Podfile`.
+  `YMKMapKit.setApiKey(...)` + `YMKMapKit.sharedInstance()` in the SwiftUI `App` init (key from
+  `Info.plist` ← `Secrets.xcconfig`). Open `iosApp.xcworkspace` after `pod install`.
+- Pin the exact SDK version in both places and keep them equal.
+
+## Map composable (state-driven)
+
+```kotlin
+@Composable
+expect fun YandexMap(
+    state: MapState,                                   // camera target, markers, polylines
+    onMarkerDragged: (MarkerId, DomainGeoPointM) -> Unit,
+    modifier: Modifier = Modifier,
+)
+```
+
+- `MapState` is plain data built by the screen from its MVI state (no Yandex types in common code).
+- The `actual` diffs `MapState` into map objects (`MapObjectCollection` / `YMKMapObjectCollection`):
+  markers (pickup, dropoff, user), polylines (A→B green, user→B secondary style).
+- Android `actual`: `AndroidView { MapView }`; `mapView.onStart()/onStop()` and
+  `MapKitFactory.getInstance().onStart()/onStop()` driven by `LifecycleEventObserver` in a
+  `DisposableEffect`; listeners removed on dispose.
+- iOS `actual`: `UIKitViewController(factory = { mapViewFactory.create(...) })`; the Swift controller owns
+  the `YMKMapView` and receives `MapState` updates through the `MapViewFactory` bridge.
+
+### MapKit gotchas (must handle)
+
+- MapKit keeps **weak references** to listeners (`MapObjectDragListener`, `CameraListener`,
+  `Session.SearchListener`, `DrivingSession.DrivingRouteListener`) — hold them in fields or they are GC'd
+  and callbacks silently stop.
+- A search/driving `Session` must be retained until it finishes, and **cancelled** when superseded or the
+  owner is disposed (otherwise stale results overwrite newer ones).
+- Placemark icons need an `ImageProvider`; create once and reuse.
+
+## Geocoding (`Geocoder`)
+
+```kotlin
+interface Geocoder {
+    suspend fun reverseGeocode(point: DomainGeoPointM): DomainAddressM? // coordinates -> address
+    suspend fun geocode(query: String): DomainAddressM? // address text -> first match with coordinates
+}
+```
+
+- Android: `SearchFactory.getInstance().createSearchManager(SearchManagerType.COMBINED)`;
+  reverse via `submit(Point, zoom, SearchOptions, listener)`, forward via `submit(text, Geometry, SearchOptions, listener)`.
+- iOS: `YMKSearchManager` in Swift `YandexGeocodingBridge`.
+- Address title = street + house; subtitle = locality/region (matches the card's two lines).
+
+## Routing (`RouteProvider`)
+
+```kotlin
+interface RouteProvider {
+    suspend fun buildRoute(from: DomainGeoPointM, to: DomainGeoPointM): DomainRouteM // polyline points + distance in meters
+}
+```
+
+- Android: `DirectionsFactory.getInstance().createDrivingRouter(DrivingRouterType.COMBINED)`.
+- iOS: `YMKDirections.sharedInstance().createDrivingRouter(withType: .combined)` in Swift `YandexRoutingBridge`.
+- First (best) route is used; distance from route metadata.
+
+## Live route on order details
+
+`TrackRouteToDestinationUseCase` collects `LocationTracker.observeLocation()` and rebuilds user→B only when
+the user moved ≥ `ROUTE_RECALCULATION_DISTANCE_METERS` (50) from the last calculation point; in-flight
+requests are cancelled by `mapLatest`/`flatMapLatest`. The user marker itself updates on every fix.
+
+## Implementation log
+
+_Append entries as work lands._

@@ -1,0 +1,36 @@
+# Testing
+
+## Strategy
+
+- Unit tests in `shared/src/commonTest` — they run on JVM (fast) and on the iOS simulator.
+- Every feature ships together with its tests.
+- Libraries: `kotlin.test`, `kotlinx-coroutines-test`. **No mocking library** (does not run on Kotlin/Native) — fakes.
+- Platform code (map views, CoreLocation, Fused, Swift bridges) is verified manually on devices; note manual checks in the area's implementation log.
+
+## What is covered
+
+| Target | Examples |
+|---|---|
+| ViewModels | intents → state transitions; events emitted; loading/empty/error/permission/GPS states |
+| Use cases | `CreateOrderUseCase`: validation, route required, number collision → regenerate, retry limit |
+| Repository | ordering newest first, search partial + case-insensitive (with an in-memory DB where feasible) |
+| UI mappers | distance formatting ("20 KM"), address lines, order number display |
+
+## Conventions
+
+- Fakes in `commonTest/.../fake/`: `FakeOrderRepository`, `FakeLocationTracker`, `FakeLocationAvailability`,
+  `FakeGeocoder`, `FakeRouteProvider`, `FakeOrderNumberGenerator`. Controllable + record calls.
+- `Dispatchers.setMain(StandardTestDispatcher())` in `@BeforeTest`, `resetMain()` in `@AfterTest`.
+- Debounce: `advanceTimeBy` / `advanceUntilIdle`, never real `delay`.
+- Test names: backticked behaviour sentences.
+
+## Commands
+
+```bash
+./gradlew :shared:testAndroidHostTest       # JVM
+./gradlew :shared:iosSimulatorArm64Test     # iOS simulator
+```
+
+## Implementation log
+
+_Append entries as work lands._
