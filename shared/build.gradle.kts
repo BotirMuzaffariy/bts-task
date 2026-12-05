@@ -11,6 +11,11 @@ plugins {
 }
 
 kotlin {
+    compilerOptions {
+        // Room's generated AppDatabaseConstructor is an expect/actual object.
+        freeCompilerArgs.add("-Xexpect-actual-classes")
+    }
+
     listOf(
         iosArm64(),
         iosSimulatorArm64(),

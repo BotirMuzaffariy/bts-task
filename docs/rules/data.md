@@ -5,7 +5,8 @@
 - **Room KMP** with KSP, `androidx.sqlite:sqlite-bundled` (`BundledSQLiteDriver`) and
   `setQueryCoroutineContext(Dispatchers.IO)` so queries never run on the main thread.
 - `AppDatabase` is annotated with `@ConstructedBy(AppDatabaseConstructor::class)` (Room generates the
-  `actual`s). The platform-specific part is only the builder / file path:
+  `actual`s). The platform-specific part is only the builder / file path (plain platform functions
+  `createAppDatabaseBuilder(...)`, finished by the common `buildAppDatabase(builder)`):
   - Android: `context.getDatabasePath("bts_task.db")`
   - iOS: `NSDocumentDirectory` + `/bts_task.db`
 - Schema exported to `shared/schemas/` (`room { schemaDirectory(...) }`) for future migrations.
@@ -30,12 +31,12 @@ smaller DB). Distance is stored because the list shows it without a map.
 
 ## DAO
 
-- `observeOrders(query: String): Flow<List<OrderEntity>>` — `WHERE number LIKE '%' || :query || '%'
-  ORDER BY created_at DESC`. SQLite `LIKE` is case-insensitive for ASCII, which covers `F` + digits;
-  the query is trimmed and upper-cased before use.
-- `observeOrder(id)` / `getOrder(id)`
-- `insert(order)` with `OnConflictStrategy.ABORT` → a duplicate `number` throws, which the repository
-  turns into a typed "number taken" result.
+- `observeOrders(numberQuery: String): Flow<List<OrderEntity>>` — `WHERE number LIKE '%' || :numberQuery || '%'
+  ESCAPE '\' ORDER BY created_at DESC`. The repository trims and upper-cases the query and escapes the LIKE
+  wildcards (`\`, `%`, `_`), so user input is matched literally.
+- `observeOrder(orderId): Flow<OrderEntity?>`
+- `insert(order): Long` with `OnConflictStrategy.IGNORE` → returns `-1` when the UNIQUE `number` already exists;
+  the repository maps it to `InsertOrderResult.DuplicateNumber` (no exception handling needed).
 
 ## Repository
 
@@ -52,6 +53,15 @@ handles the collision gracefully.
 ## Implementation log
 
 _Append entries as work lands._
+
+- 2026-12-05 — Data layer: `OrderEntity` (flat columns, UNIQUE index on `number`), `OrderDao`
+  (`observeOrders` with LIKE + `ESCAPE '\'`, `observeOrder`, `insert` with `IGNORE` → `-1` on duplicate),
+  `AppDatabase` + Room-generated `AppDatabaseConstructor`, `buildAppDatabase` (bundled driver, `Dispatchers.IO`),
+  platform builders `createAppDatabaseBuilder(context)` / `createAppDatabaseBuilder()` (iOS Documents dir),
+  `OrderEntityMapper`, `OrderRepositoryImpl` (query trimmed, upper-cased, wildcards escaped). All `internal`.
+  Schema v1 exported to `shared/schemas/`. `-Xexpect-actual-classes` added to silence the Beta warning for
+  Room's expect/actual constructor. The repository is unit-tested against a fake DAO; the SQL itself
+  (search, ordering, UNIQUE) is checked on a device.
 
 - 2026-12-05 — Build setup: Room 2.8.5 + `androidx.room` Gradle plugin (schemas in `shared/schemas/`),
   KSP 2.3.15 with `room-compiler` added to `kspAndroid`, `kspIosArm64`, `kspIosSimulatorArm64`,

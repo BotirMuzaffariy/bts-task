@@ -41,3 +41,6 @@ _Append entries as work lands._
   `DomainOrderNumberM` validation, `RandomOrderNumberGenerator`, `CreateOrderUseCase` (validation, retries,
   attempt limit) and `TrackRouteToDestinationUseCase` (threshold from the last calculation point, NotFound/Failed,
   stale calculation cancelled). 33 tests, green on JVM and iOS simulator. `CollectEvents` is verified manually.
+- 2026-12-05 — `FakeOrderDao` (pushable observe flows, scripted insert row id, records queries/entities).
+  Tests for `OrderEntityMapper` (both directions, round trip) and `OrderRepositoryImpl` (query trim/upper-case,
+  LIKE wildcard escaping, mapping and order preserved, null order, `Inserted` / `DuplicateNumber`). 47 JVM tests total.
