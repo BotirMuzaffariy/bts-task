@@ -43,3 +43,11 @@
 ## Implementation log
 
 _Append entries as work lands._
+
+- 2026-12-05 — ktlint (`org.jlleitschuh.gradle.ktlint` 14.2.0, `ktlint_official` style via `.editorconfig`,
+  max line 120, Composable functions exempt from function naming) and detekt (`dev.detekt` 2.0.0-alpha.7 —
+  the 1.23.x line is built for Kotlin 2.0 and does not target 2.4) applied to every module from the root
+  `build.gradle.kts`. Gotcha: in a KMP module the plain `detekt` task reports NO-SOURCE, because its default
+  source is `src/main`; it is pointed at `src/**/kotlin/**/*.kt` explicitly. Generated sources under `build/`
+  are excluded from ktlint. Template sample code (Greeting/Platform) was removed; the iOS entry point was
+  renamed `mainViewController()` to satisfy function naming.
