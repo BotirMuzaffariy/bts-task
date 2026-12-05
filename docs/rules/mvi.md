@@ -86,3 +86,7 @@ follows: contract → ViewModel `when` (compiler forces it) → UI.
 ## Implementation log
 
 _Append entries as work lands._
+
+- 2026-12-05 — `core/mvi/`: `BaseState`/`BaseIntent`/`BaseEvent` markers (`MviContract.kt`),
+  `BaseViewModel` (StateFlow state, buffered `Channel` events, `updateState` via `MutableStateFlow.update`),
+  `CollectEvents` composable (`repeatOnLifecycle(STARTED)` + `rememberUpdatedState`).
