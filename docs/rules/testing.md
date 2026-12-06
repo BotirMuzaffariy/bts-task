@@ -62,3 +62,6 @@ _Append entries as work lands._
 - 2026-12-06 — Two-phase live route: 3 contract tests (polylines per phase) and 5 ViewModel tests (pickup first,
   switch within 30 m, route cleared on switch, latch, no switch at ~33 m). `FakeRouteProvider` records
   destinations.
+- 2026-12-06 — CI (`.github/workflows/ci.yml`) runs `ktlintCheck detekt`, `:shared:testAndroidHostTest` and
+  `:shared:iosSimulatorArm64Test` on every push to `main`; the full suite (156 tests) passes on the JVM and on
+  the iOS simulator. The Gradle build needs no `local.properties`, so CI runs without the API key.

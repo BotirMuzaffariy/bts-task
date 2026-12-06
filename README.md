@@ -1,5 +1,7 @@
 # BTS Task — order delivery app (Android + iOS)
 
+[![CI](https://github.com/BotirMuzaffariy/bts-task/actions/workflows/ci.yml/badge.svg)](https://github.com/BotirMuzaffariy/bts-task/actions/workflows/ci.yml)
+
 A **Kotlin Multiplatform + Compose Multiplatform** app with three screens on top of **Yandex MapKit**:
 
 | Screen | What it does |
