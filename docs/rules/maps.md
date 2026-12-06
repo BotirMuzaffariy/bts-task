@@ -89,3 +89,12 @@ _Append entries as work lands._
   iOS 4.45 API: `YMKSearchFactory.instance()` / `YMKDirectionsFactory.instance()` (not `sharedInstance()`),
   `setDragListenerWith(_:)` (weak — keep the listener in a property; pass `nil` to remove),
   `cameraPosition(with:focus:azimuth:tilt:)`, `YMKRequestPoint(..., indoorLevelId:)`.
+- 2026-12-06 — Fix: fast tab switching crashed in `dispose` ("weak_ptr for MapObject has expired") — the native
+  map had already destroyed its objects. Every native map object is checked with `isValid` before use
+  (render, removal, dispose) on both platforms; the Android size listener keeps one `WeakReference` instance
+  so `remove` matches `add`.
+- 2026-12-06 — Fix: re-selecting the create order tab removed the markers and route. The tab's back stack
+  entry was restored with a new lifecycle owner, which restarted the lifecycle `DisposableEffect` and disposed
+  the renderer while the composition (and the remembered renderer) stayed. Renderer disposal now has its own
+  `DisposableEffect(renderer)`; the lifecycle effect only starts/stops the map. The bottom bar also ignores
+  taps on the already selected tab.

@@ -66,10 +66,11 @@ final class YandexMapViewController: UIViewController, MapViewHandle {
     }
 
     func dispose() {
-        placemarks.values.forEach { $0.setDragListenerWith(nil) }
+        // Native objects may already be destroyed with the map view, so check isValid before touching them.
+        placemarks.values.filter { $0.isValid }.forEach { $0.setDragListenerWith(nil) }
         placemarks.removeAll()
         polylines.removeAll()
-        objects?.clear()
+        if let objects, objects.isValid { objects.clear() }
         stopMapKit()
     }
 
@@ -118,7 +119,7 @@ final class YandexMapViewController: UIViewController, MapViewHandle {
     private func renderMarkers(_ markers: [MapMarker]) {
         let wanted = Set(markers.map { $0.id })
         for id in placemarks.keys where !wanted.contains(id) {
-            if let placemark = placemarks.removeValue(forKey: id) { objects.remove(with: placemark) }
+            if let placemark = placemarks.removeValue(forKey: id), placemark.isValid { objects.remove(with: placemark) }
         }
         for marker in markers {
             let placemark = placemarks[marker.id] ?? createPlacemark(for: marker.id)
@@ -156,7 +157,7 @@ final class YandexMapViewController: UIViewController, MapViewHandle {
     private func renderPolylines(_ wanted: [MapPolyline]) {
         let wantedIds = Set(wanted.map { $0.id })
         for id in polylines.keys where !wantedIds.contains(id) {
-            if let polyline = polylines.removeValue(forKey: id) { objects.remove(with: polyline) }
+            if let polyline = polylines.removeValue(forKey: id), polyline.isValid { objects.remove(with: polyline) }
         }
         for polyline in wanted {
             let geometry = YMKPolyline(points: polyline.points.map { YMKPoint(latitude: $0.latitude, longitude: $0.longitude) })

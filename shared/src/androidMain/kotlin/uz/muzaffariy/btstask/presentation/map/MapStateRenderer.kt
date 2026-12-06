@@ -56,8 +56,11 @@ internal class MapStateRenderer(
     // MapKit keeps size listeners weakly; the focus rect depends on the view size, which arrives after layout.
     private val sizeListener = SizeChangedListener { _, _, _ -> applyFocusRect() }
 
+    // The same reference must be passed to add and remove: WeakReference equality is identity.
+    private val sizeListenerReference = WeakReference(sizeListener)
+
     init {
-        mapView.mapWindow.addSizeChangedListener(WeakReference(sizeListener))
+        mapView.mapWindow.addSizeChangedListener(sizeListenerReference)
     }
 
     // MapKit keeps drag listeners weakly, so this field is what keeps drag callbacks alive.
@@ -79,6 +82,7 @@ internal class MapStateRenderer(
         }
 
     fun render(state: MapState) {
+        if (!objects.isValid) return
         bottomInsetPx = state.bottomInsetDp * density
         applyFocusRect()
         renderMarkers(state.markers)
@@ -86,18 +90,22 @@ internal class MapStateRenderer(
         state.camera?.let(::applyCameraOnce)
     }
 
+    /**
+     * Releases map objects. When the tab is switched quickly the native map may already have destroyed
+     * them, so every native object is checked with `isValid` before it is touched.
+     */
     fun dispose() {
-        mapView.mapWindow.removeSizeChangedListener(WeakReference(sizeListener))
-        placemarks.values.forEach { it.setDragListener(null) }
+        mapView.mapWindow.removeSizeChangedListener(sizeListenerReference)
+        placemarks.values.filter { it.isValid }.forEach { it.setDragListener(null) }
         placemarks.clear()
         polylines.clear()
-        map.mapObjects.remove(objects)
+        if (objects.isValid) map.mapObjects.remove(objects)
     }
 
     private fun renderMarkers(markers: List<MapMarker>) {
         val wantedIds = markers.map { it.id }.toSet()
         placemarks.keys.filterNot { it in wantedIds }.forEach { id ->
-            placemarks.remove(id)?.let { objects.remove(it) }
+            placemarks.remove(id)?.takeIf { it.isValid }?.let { objects.remove(it) }
         }
         markers.forEach { marker ->
             val placemark = placemarks.getOrPut(marker.id) { createPlacemark(marker.id) }
@@ -125,7 +133,7 @@ internal class MapStateRenderer(
     private fun renderPolylines(wanted: List<MapPolyline>) {
         val wantedIds = wanted.map { it.id }.toSet()
         polylines.keys.filterNot { it in wantedIds }.forEach { id ->
-            polylines.remove(id)?.let { objects.remove(it) }
+            polylines.remove(id)?.takeIf { it.isValid }?.let { objects.remove(it) }
         }
         wanted.forEach { polyline ->
             val geometry = Polyline(polyline.points.map { Point(it.latitude, it.longitude) })

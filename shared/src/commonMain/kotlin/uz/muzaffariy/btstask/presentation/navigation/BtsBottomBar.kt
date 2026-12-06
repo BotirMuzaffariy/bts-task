@@ -30,9 +30,11 @@ internal fun BtsBottomBar(
 ) {
     NavigationBar(modifier = modifier, containerColor = MaterialTheme.colorScheme.surface) {
         TopLevelDestination.entries.forEach { tab ->
+            val isSelected = currentDestination.isSelected(tab)
             NavigationBarItem(
-                selected = currentDestination.isSelected(tab),
-                onClick = { onTabSelected(tab) },
+                selected = isSelected,
+                // Re-selecting the current tab would pop and restore it, recreating the native map for nothing.
+                onClick = { if (!isSelected) onTabSelected(tab) },
                 icon = { Icon(painter = painterResource(tab.icon), contentDescription = null) },
                 label = { Text(stringResource(tab.label)) },
                 colors =

@@ -30,7 +30,12 @@ actual fun YandexMap(
             MapStateRenderer(context, mapView) { id, point -> currentOnMarkerDragged(id, point) }
         }
 
-    DisposableEffect(lifecycleOwner, mapView, renderer) {
+    // Map objects live as long as the renderer. The lifecycle effect below restarts whenever the back stack
+    // entry (and so the lifecycle owner) changes, e.g. when the tab is re-selected; disposing the renderer
+    // there would remove the markers while this composition and its renderer stay alive.
+    DisposableEffect(renderer) { onDispose { renderer.dispose() } }
+
+    DisposableEffect(lifecycleOwner, mapView) {
         var isStarted = false
         val start = {
             if (!isStarted) {
@@ -58,7 +63,6 @@ actual fun YandexMap(
         onDispose {
             lifecycleOwner.lifecycle.removeObserver(observer)
             stop()
-            renderer.dispose()
         }
     }
 
