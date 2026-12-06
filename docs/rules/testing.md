@@ -53,3 +53,6 @@ _Append entries as work lands._
   loading/content/empty, debounce at 299/300 ms, immediate clear, nothing found, error + retry, search
   open/close, navigation event). `FakeOrderRepository` gained per-query flows, recorded queries and a
   failure switch. 79 JVM tests in total.
+- 2026-12-06 — Create order: `CreateOrderViewModelTest` (27), `CreateOrderContractTest` (5),
+  `CreateOrderUiMapperTest` (5); new fakes `FakeLocationTracker`, `FakeLocationAvailability`, `FakeGeocoder`.
+  115 JVM tests in total.

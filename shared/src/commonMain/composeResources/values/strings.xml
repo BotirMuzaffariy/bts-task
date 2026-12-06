@@ -18,4 +18,17 @@
     <string name="location_open_settings">Sozlamalarni ochish</string>
     <string name="location_disabled_title">Joylashuv o'chirilgan</string>
     <string name="location_disabled_message">Qurilma sozlamalarida joylashuvni yoqing</string>
+    <string name="common_back">Orqaga</string>
+    <string name="create_order_pickup_label">Qayerdan</string>
+    <string name="create_order_dropoff_label">Qayerga</string>
+    <string name="create_order_confirm">Tasdiqlash</string>
+    <string name="create_order_distance_label">Masofa</string>
+    <string name="create_order_message_location_timeout">Joylashuvni aniqlab bo'lmadi</string>
+    <string name="create_order_message_address_not_found">Manzil topilmadi</string>
+    <string name="create_order_message_geocoding_failed">Manzilni aniqlashda xatolik</string>
+    <string name="create_order_message_route_not_found">Marshrut topilmadi</string>
+    <string name="create_order_message_route_failed">Marshrutni qurishda xatolik</string>
+    <string name="create_order_message_fill_both_fields">Ikkala maydonni to'ldiring</string>
+    <string name="create_order_message_route_missing">Marshrut qurilmagan</string>
+    <string name="create_order_message_save_failed">Buyurtmani saqlab bo'lmadi</string>
 </resources>

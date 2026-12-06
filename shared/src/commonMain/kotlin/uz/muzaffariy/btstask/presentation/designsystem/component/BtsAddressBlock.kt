@@ -19,17 +19,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
+import uz.muzaffariy.btstask.presentation.designsystem.BtsDimens
 import uz.muzaffariy.btstask.presentation.designsystem.BtsSpacing
 import uz.muzaffariy.btstask.presentation.model.UiAddressM
 import uz.muzaffariy.btstask.resources.Res
 import uz.muzaffariy.btstask.resources.ic_dropoff_pin
 import uz.muzaffariy.btstask.resources.ic_pickup_point
-
-private val IconSize = 20.dp
-private val ConnectorWidth = 1.dp
 
 /** Pickup and dropoff addresses joined by a thin vertical connector; shared by the order card and details sheet. */
 @Composable
@@ -67,13 +64,13 @@ private fun AddressRow(
                 painter = painterResource(icon),
                 contentDescription = null,
                 tint = iconTint,
-                modifier = Modifier.size(IconSize),
+                modifier = Modifier.size(BtsDimens.IconSize),
             )
             if (hasConnector) {
                 Box(
                     modifier =
                         Modifier
-                            .width(ConnectorWidth)
+                            .width(BtsDimens.DividerWidth)
                             .fillMaxHeight()
                             .background(MaterialTheme.colorScheme.outlineVariant),
                 )
@@ -83,7 +80,7 @@ private fun AddressRow(
             modifier =
                 Modifier
                     .padding(start = BtsSpacing.Space12)
-                    .padding(bottom = if (hasConnector) BtsSpacing.Space12 else 0.dp),
+                    .padding(bottom = if (hasConnector) BtsSpacing.Space12 else BtsDimens.NoElevation),
         ) {
             Text(
                 text = address.title,

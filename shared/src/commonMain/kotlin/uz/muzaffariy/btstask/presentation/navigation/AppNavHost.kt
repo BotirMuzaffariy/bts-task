@@ -1,5 +1,7 @@
 package uz.muzaffariy.btstask.presentation.navigation
 
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
@@ -14,9 +16,9 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
+import uz.muzaffariy.btstask.presentation.feature.createorder.CreateOrderRoute
 import uz.muzaffariy.btstask.presentation.feature.orderlist.OrderListRoute
 import uz.muzaffariy.btstask.resources.Res
-import uz.muzaffariy.btstask.resources.create_order_title
 import uz.muzaffariy.btstask.resources.order_details_title
 
 /** Switches tabs without stacking them and restores each tab's saved state. */
@@ -37,11 +39,19 @@ internal fun AppNavHost(
         navController = navController,
         startDestination = OrderListDestination,
         modifier = modifier,
+        enterTransition = { EnterTransition.None },
+        exitTransition = { ExitTransition.None },
+        popEnterTransition = { EnterTransition.None },
+        popExitTransition = { ExitTransition.None },
+        predictivePopEnterTransition = { EnterTransition.None },
+        predictivePopExitTransition = { ExitTransition.None },
     ) {
         composable<OrderListDestination> {
             OrderListRoute(onOpenOrder = { navController.navigate(OrderDetailsDestination(it)) })
         }
-        composable<CreateOrderDestination> { PlaceholderScreen(Res.string.create_order_title) }
+        composable<CreateOrderDestination> {
+            CreateOrderRoute(onNavigateToOrderList = { navController.navigateToTopLevel(TopLevelDestination.HOME) })
+        }
         composable<OrderDetailsDestination> { PlaceholderScreen(Res.string.order_details_title) }
     }
 }

@@ -1,6 +1,7 @@
 package uz.muzaffariy.btstask
 
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -35,7 +36,11 @@ fun App() {
                 }
             },
         ) { innerPadding ->
-            AppNavHost(navController = navController, modifier = Modifier.padding(innerPadding))
+            // Consuming the bottom bar padding keeps imePadding below from adding the bar height twice.
+            AppNavHost(
+                navController = navController,
+                modifier = Modifier.padding(innerPadding).consumeWindowInsets(innerPadding),
+            )
         }
     }
 }

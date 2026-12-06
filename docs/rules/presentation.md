@@ -65,3 +65,10 @@ _Append entries as work lands._
   Bottom bar uses outline icons without the indicator pill, as in the mockup. Gotcha: CMP's common
   `BackHandler` does not resolve for the Android target in CMP 1.13, so system back does not close the
   search field (the "×" button does).
+- 2026-12-06 — Create order screen (`feature/createorder/`): one `AddressFieldState` per field (text,
+  subtitle, point, loading, message); map content derived from state. Permission/GPS checked on every
+  resume; first GPS fix (15 s timeout) becomes the pickup and is reverse-geocoded; typing → 600 ms debounce →
+  forward geocoding (text set by reverse geocoding never triggers it); marker drag → reverse geocoding; both
+  points → route (previous request cancelled) with distance; confirm → `CreateOrderUseCase`, success returns to
+  the list tab and resets the form. Dropoff has no marker until an address is entered. Permission denied /
+  GPS off cover only the map area, the form stays usable.

@@ -15,8 +15,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
 import uz.muzaffariy.btstask.presentation.designsystem.BtsCorners
+import uz.muzaffariy.btstask.presentation.designsystem.BtsDimens
 import uz.muzaffariy.btstask.presentation.designsystem.BtsSpacing
 import uz.muzaffariy.btstask.presentation.designsystem.component.BtsAddressBlock
 import uz.muzaffariy.btstask.presentation.feature.orderlist.model.UiOrderM
@@ -33,7 +33,7 @@ internal fun OrderCard(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(BtsCorners.Radius8),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+        elevation = CardDefaults.cardElevation(defaultElevation = BtsDimens.NoElevation),
     ) {
         Column(modifier = Modifier.padding(BtsSpacing.Space16)) {
             Row(
