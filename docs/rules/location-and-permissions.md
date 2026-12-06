@@ -49,3 +49,15 @@ Requesting a permission needs an Activity / UI context, so it is **not** a ViewM
 ## Implementation log
 
 _Append entries as work lands._
+
+- 2026-12-06 — Android: `FusedLocationTracker` (play-services-location 21.4.0; cached `lastLocation` is
+  sent only if no fresh fix arrived yet; a `SecurityException` closes the flow, so callers check permission
+  first), `AndroidLocationAvailability` (FINE or COARSE = granted; "never requested" vs "denied" comes from a
+  SharedPreferences flag, `LocationPermissionRequestFlag`, set by the requester). iOS: `IosLocationTracker`
+  (`flowOn(Dispatchers.Main)`; the delegate is referenced inside `awaitClose` so the coroutine frame keeps it
+  alive — an unused local could be collected and the weak `CLLocationManager.delegate` would go nil),
+  `IosLocationAvailability`. Common `expect` composables in `presentation/permission/`:
+  `rememberLocationPermissionRequester(onResult)` (iOS ignores the authorization callback fired on delegate
+  assignment) and `rememberAppSettingsOpener()`. Design system: `BtsPermissionDeniedView`,
+  `BtsLocationDisabledView`. Both platform modules register the tracker and availability. Runtime behaviour
+  is checked together with the create order screen.

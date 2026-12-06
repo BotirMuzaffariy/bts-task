@@ -4,5 +4,7 @@
 <dict>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Buyurtma manzilini aniqlash va xaritada joylashuvingizni ko'rsatish uchun joylashuvingiz kerak.</string>
 </dict>
 </plist>

@@ -13,4 +13,9 @@
     <string name="order_list_empty_title">Hali buyurtmalar yo'q</string>
     <string name="order_list_empty_message">Yangi buyurtma tabida buyurtma yarating</string>
     <string name="order_list_nothing_found">Topilmadi</string>
+    <string name="location_permission_denied_title">Joylashuvga ruxsat berilmagan</string>
+    <string name="location_permission_denied_message">Sozlamalarda joylashuvga ruxsat bering</string>
+    <string name="location_open_settings">Sozlamalarni ochish</string>
+    <string name="location_disabled_title">Joylashuv o'chirilgan</string>
+    <string name="location_disabled_message">Qurilma sozlamalarida joylashuvni yoqing</string>
 </resources>

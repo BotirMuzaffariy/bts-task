@@ -1,0 +1,28 @@
+package uz.muzaffariy.btstask.permission
+
+import kotlinx.cinterop.ExperimentalForeignApi
+import platform.CoreLocation.CLAuthorizationStatus
+import platform.CoreLocation.CLLocationManager
+import platform.CoreLocation.kCLAuthorizationStatusAuthorizedAlways
+import platform.CoreLocation.kCLAuthorizationStatusAuthorizedWhenInUse
+import platform.CoreLocation.kCLAuthorizationStatusNotDetermined
+import uz.muzaffariy.btstask.domain.service.LocationAvailability
+import uz.muzaffariy.btstask.domain.service.LocationPermissionStatus
+
+internal class IosLocationAvailability : LocationAvailability {
+    override fun permissionStatus(): LocationPermissionStatus =
+        CLLocationManager().authorizationStatus.toPermissionStatus()
+
+    override fun isLocationServiceEnabled(): Boolean = CLLocationManager.locationServicesEnabled()
+}
+
+/** Restricted and denied both mean the user cannot grant access from within the app. */
+@OptIn(ExperimentalForeignApi::class)
+internal fun CLAuthorizationStatus.toPermissionStatus(): LocationPermissionStatus =
+    when (this) {
+        kCLAuthorizationStatusAuthorizedWhenInUse,
+        kCLAuthorizationStatusAuthorizedAlways,
+        -> LocationPermissionStatus.Granted
+        kCLAuthorizationStatusNotDetermined -> LocationPermissionStatus.NotDetermined
+        else -> LocationPermissionStatus.Denied
+    }
