@@ -4,6 +4,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import uz.muzaffariy.btstask.bridge.BridgeAddress
+import uz.muzaffariy.btstask.bridge.BridgePoint
 import uz.muzaffariy.btstask.bridge.CancellableRequest
 import uz.muzaffariy.btstask.bridge.GeocodingBridge
 import uz.muzaffariy.btstask.bridge.GeocodingCallback
@@ -21,8 +22,13 @@ internal class IosGeocoder(
     override suspend fun reverseGeocode(point: DomainGeoPointM): DomainAddressM? =
         request { callback -> bridge.reverseGeocode(point.latitude, point.longitude, callback) }
 
-    override suspend fun geocode(query: String): DomainAddressM? =
-        request { callback -> bridge.geocode(query, callback) }
+    override suspend fun geocode(
+        query: String,
+        near: DomainGeoPointM?,
+    ): DomainAddressM? =
+        request { callback ->
+            bridge.geocode(query, near?.let { BridgePoint(it.latitude, it.longitude) }, callback)
+        }
 
     private suspend fun request(start: (GeocodingCallback) -> CancellableRequest): DomainAddressM? =
         withContext(Dispatchers.Main.immediate) {

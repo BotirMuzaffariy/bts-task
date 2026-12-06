@@ -27,8 +27,10 @@ interface GeocodingBridge {
         callback: GeocodingCallback,
     ): CancellableRequest
 
+    /** [near] is null when the search should cover the whole country. */
     fun geocode(
         query: String,
+        near: BridgePoint?,
         callback: GeocodingCallback,
     ): CancellableRequest
 }

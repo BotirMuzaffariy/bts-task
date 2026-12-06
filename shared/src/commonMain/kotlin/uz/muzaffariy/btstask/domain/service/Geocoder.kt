@@ -14,8 +14,12 @@ interface Geocoder {
 
     /**
      * Best match for the free-text [query], or null when nothing was found.
+     * Results near [near] are preferred; null searches the whole country.
      *
      * @throws MapServiceException on network or service failure.
      */
-    suspend fun geocode(query: String): DomainAddressM?
+    suspend fun geocode(
+        query: String,
+        near: DomainGeoPointM?,
+    ): DomainAddressM?
 }

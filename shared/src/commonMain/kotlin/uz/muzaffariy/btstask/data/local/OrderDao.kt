@@ -9,12 +9,13 @@ import kotlinx.coroutines.flow.Flow
 @Dao
 internal interface OrderDao {
     /**
-     * Orders whose number contains [numberQuery], newest first. The caller must already have escaped the
-     * LIKE wildcards (`\\`, `%`, `_`) with a backslash, which is the declared ESCAPE character.
+     * Orders whose number contains [numberQuery], nearest (shortest distance) first, newer first on a tie.
+     * The caller must already have escaped the LIKE wildcards (`\\`, `%`, `_`) with a backslash, which is the
+     * declared ESCAPE character.
      */
     @Query(
         "SELECT * FROM orders WHERE number LIKE '%' || :numberQuery || '%' ESCAPE '\\' " +
-            "ORDER BY created_at DESC",
+            "ORDER BY distance_meters ASC, created_at DESC",
     )
     fun observeOrders(numberQuery: String): Flow<List<OrderEntity>>
 

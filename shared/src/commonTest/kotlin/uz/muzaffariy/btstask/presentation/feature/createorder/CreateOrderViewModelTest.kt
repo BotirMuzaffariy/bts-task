@@ -136,6 +136,20 @@ class CreateOrderViewModelTest {
         }
 
     @Test
+    fun `gps turned on while resumed makes location available`() =
+        runTest {
+            availability.isServiceEnabled = false
+            val viewModel = viewModel()
+            viewModel.onIntent(CreateOrderIntent.ScreenResumed)
+            runCurrent()
+
+            availability.isServiceEnabled = true
+            runCurrent()
+
+            assertEquals(LocationAccess.Available, viewModel.state.value.locationAccess)
+        }
+
+    @Test
     fun `open settings click emits the settings event`() =
         runTest {
             val viewModel = viewModel()
@@ -237,6 +251,32 @@ class CreateOrderViewModelTest {
             advanceTimeBy(1)
             runCurrent()
             assertEquals(listOf("Navoi"), geocoder.forwardCalls)
+        }
+
+    @Test
+    fun `dropoff text is geocoded near the pickup point`() =
+        runTest {
+            geocoder.onForward = { dropoffAddress }
+            val viewModel = viewModel()
+            locatePickup(viewModel)
+
+            viewModel.onIntent(CreateOrderIntent.AddressTextChanged(OrderPointField.Dropoff, "Chorsu"))
+            advanceTimeBy(600)
+            runCurrent()
+
+            assertEquals(listOf<DomainGeoPointM?>(gps), geocoder.forwardNearCalls)
+        }
+
+    @Test
+    fun `geocoding without another point passes no near hint`() =
+        runTest {
+            val viewModel = viewModel()
+
+            viewModel.onIntent(CreateOrderIntent.AddressTextChanged(OrderPointField.Dropoff, "Chorsu"))
+            advanceTimeBy(600)
+            runCurrent()
+
+            assertEquals(listOf<DomainGeoPointM?>(null), geocoder.forwardNearCalls)
         }
 
     @Test

@@ -6,6 +6,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
@@ -33,6 +34,8 @@ private const val INITIAL_CAMERA_ID = 1L
 /** A fix this close to the pickup counts as arrived. */
 internal const val PICKUP_REACHED_DISTANCE_METERS = 30.0
 
+/** Small handlers sharing the route, tracking and lifecycle job state; splitting them would only scatter it. */
+@Suppress("TooManyFunctions")
 internal class OrderDetailsViewModel(
     private val orderId: Long,
     private val orderRepository: OrderRepository,
@@ -44,6 +47,7 @@ internal class OrderDetailsViewModel(
 ) : BaseViewModel<OrderDetailsState, OrderDetailsIntent, OrderDetailsEvent>(OrderDetailsState()) {
     private var routeJob: Job? = null
     private var trackingJob: Job? = null
+    private var serviceWatchJob: Job? = null
     private var isScreenStarted = false
     private var isPermissionRequestPending = false
 
@@ -56,9 +60,12 @@ internal class OrderDetailsViewModel(
             OrderDetailsIntent.ScreenStarted -> {
                 isScreenStarted = true
                 applyPermissionStatus(locationAvailability.permissionStatus())
+                watchLocationService()
             }
             OrderDetailsIntent.ScreenStopped -> {
                 isScreenStarted = false
+                serviceWatchJob?.cancel()
+                serviceWatchJob = null
                 stopTracking()
             }
             is OrderDetailsIntent.LocationPermissionResult -> {
@@ -136,6 +143,18 @@ internal class OrderDetailsViewModel(
                     blockLocation(LocationAccess.LocationDisabled)
                 }
         }
+    }
+
+    /** The system location switch can flip without the screen stopping (Quick Settings), so re-check on change. */
+    private fun watchLocationService() {
+        serviceWatchJob?.cancel()
+        serviceWatchJob =
+            locationAvailability
+                .observeLocationServiceEnabled()
+                .distinctUntilChanged()
+                .drop(1)
+                .onEach { applyPermissionStatus(locationAvailability.permissionStatus()) }
+                .launchIn(viewModelScope)
     }
 
     private fun blockLocation(access: LocationAccess) {

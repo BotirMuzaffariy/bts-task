@@ -2,21 +2,14 @@ package uz.muzaffariy.btstask.presentation.map
 
 import android.content.Context
 import android.graphics.PointF
-import com.yandex.mapkit.Animation
-import com.yandex.mapkit.ScreenPoint
-import com.yandex.mapkit.ScreenRect
-import com.yandex.mapkit.geometry.BoundingBox
-import com.yandex.mapkit.geometry.Geometry
 import com.yandex.mapkit.geometry.Point
 import com.yandex.mapkit.geometry.Polyline
-import com.yandex.mapkit.map.CameraPosition
 import com.yandex.mapkit.map.IconStyle
 import com.yandex.mapkit.map.MapObject
 import com.yandex.mapkit.map.MapObjectCollection
 import com.yandex.mapkit.map.MapObjectDragListener
 import com.yandex.mapkit.map.PlacemarkMapObject
 import com.yandex.mapkit.map.PolylineMapObject
-import com.yandex.mapkit.map.SizeChangedListener
 import com.yandex.mapkit.mapview.MapView
 import uz.muzaffariy.btstask.domain.model.DomainGeoPointM
 import java.lang.ref.WeakReference
@@ -26,9 +19,6 @@ private const val SECONDARY_ROUTE_COLOR = 0xFF8E8E93.toInt()
 private const val ROUTE_WIDTH_DP = 5f
 private const val SECONDARY_DASH_DP = 10f
 private const val SECONDARY_GAP_DP = 6f
-private const val FIT_PADDING_DP = 64f
-private const val CAMERA_ANIMATION_SECONDS = 0.4f
-private const val DEFAULT_ZOOM = 15f
 private const val DROPOFF_ANCHOR_Y = 1f
 private const val CENTER_ANCHOR = 0.5f
 private const val USER_Z_INDEX = 3f
@@ -37,7 +27,7 @@ private const val PICKUP_Z_INDEX = 1f
 
 /**
  * Diffs [MapState] into the objects of one [MapView]: placemarks and polylines are updated in place,
- * removed ones are deleted, and a camera request is applied once per id.
+ * removed ones are deleted; the camera is handled by [MapCameraController].
  */
 internal class MapStateRenderer(
     context: Context,
@@ -51,18 +41,7 @@ internal class MapStateRenderer(
     private val placemarks = mutableMapOf<MarkerId, PlacemarkMapObject>()
     private val pickupHalo = mutableMapOf<MarkerId, Boolean>()
     private val polylines = mutableMapOf<PolylineId, PolylineMapObject>()
-    private var lastCameraRequestId: Long? = null
-    private var bottomInsetPx = 0f
-
-    // MapKit keeps size listeners weakly; the focus rect depends on the view size, which arrives after layout.
-    private val sizeListener = SizeChangedListener { _, _, _ -> applyFocusRect() }
-
-    // The same reference must be passed to add and remove: WeakReference equality is identity.
-    private val sizeListenerReference = WeakReference(sizeListener)
-
-    init {
-        mapView.mapWindow.addSizeChangedListener(sizeListenerReference)
-    }
+    private val camera = MapCameraController(mapView, density)
 
     // MapKit keeps drag listeners weakly, so this field is what keeps drag callbacks alive.
     private val dragListener =
@@ -84,11 +63,9 @@ internal class MapStateRenderer(
 
     fun render(state: MapState) {
         if (!objects.isValid) return
-        bottomInsetPx = state.bottomInsetDp * density
-        applyFocusRect()
         renderMarkers(state.markers)
         renderPolylines(state.polylines)
-        state.camera?.let(::applyCameraOnce)
+        camera.update(state)
     }
 
     /**
@@ -96,7 +73,7 @@ internal class MapStateRenderer(
      * them, so every native object is checked with `isValid` before it is touched.
      */
     fun dispose() {
-        mapView.mapWindow.removeSizeChangedListener(sizeListenerReference)
+        camera.dispose()
         placemarks.values.filter { it.isValid }.forEach { it.setDragListener(null) }
         placemarks.clear()
         pickupHalo.clear()
@@ -176,53 +153,4 @@ internal class MapStateRenderer(
                 }
             }
         }
-
-    /** Restricts the map's "visible area" to the part not covered by overlays so camera moves center there. */
-    private fun applyFocusRect() {
-        val width = mapView.mapWindow.width()
-        val height = mapView.mapWindow.height()
-        if (width <= 0 || height <= 0) return
-        val visibleBottom = (height - bottomInsetPx).coerceIn(0f, height.toFloat())
-        mapView.mapWindow.focusRect = ScreenRect(ScreenPoint(0f, 0f), ScreenPoint(width.toFloat(), visibleBottom))
-    }
-
-    private fun applyCameraOnce(request: MapCameraRequest) {
-        if (request.id == lastCameraRequestId || request.points.isEmpty()) return
-        lastCameraRequestId = request.id
-        // Fitting needs the view size, which is unknown until the first layout pass.
-        mapView.post { moveCamera(request) }
-    }
-
-    private fun moveCamera(request: MapCameraRequest) {
-        val points = request.points.map { Point(it.latitude, it.longitude) }
-        val target =
-            if (points.size == 1) {
-                CameraPosition(points.first(), request.zoom ?: DEFAULT_ZOOM, 0f, 0f)
-            } else {
-                fittingPosition(points)
-            }
-        map.move(target, Animation(Animation.Type.SMOOTH, CAMERA_ANIMATION_SECONDS), null)
-    }
-
-    private fun fittingPosition(points: List<Point>): CameraPosition {
-        val south = points.minOf { it.latitude }
-        val north = points.maxOf { it.latitude }
-        val west = points.minOf { it.longitude }
-        val east = points.maxOf { it.longitude }
-        val geometry = Geometry.fromBoundingBox(BoundingBox(Point(south, west), Point(north, east)))
-        val padding = FIT_PADDING_DP * density
-        val width = mapView.mapWindow.width()
-        val height = mapView.mapWindow.height()
-        val visibleBottom = height - bottomInsetPx
-        val focusRect =
-            if (width > 2 * padding && visibleBottom > 2 * padding) {
-                ScreenRect(
-                    ScreenPoint(padding, padding),
-                    ScreenPoint(width - padding, visibleBottom - padding),
-                )
-            } else {
-                null
-            }
-        return map.cameraPosition(geometry, focusRect, 0f, 0f)
-    }
 }

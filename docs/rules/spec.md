@@ -11,7 +11,7 @@ Shows every order stored on the device.
 - Top bar: title "Buyurtmalar" and a search button.
 - Each order is a card: distance ("20 KM"), order number ("No. F15306"), pickup address and delivery
   address, each with its icon.
-- Newest order on top.
+- Nearest order (shortest distance) on top.
 - Tapping a card opens the order map.
 - Search filters orders by order number (partial, case-insensitive); "Topilmadi" when nothing matches.
 - Empty state when there are no orders yet.

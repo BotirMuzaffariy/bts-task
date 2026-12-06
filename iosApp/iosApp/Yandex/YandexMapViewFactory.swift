@@ -26,6 +26,13 @@ final class YandexMapViewController: UIViewController, MapViewHandle {
     private var polylines: [PolylineId: YMKPolylineMapObject] = [:]
     private var pendingState: MapState?
     private var lastCameraRequestId: Int64?
+    /// Camera request waiting for the map to get a usable size and the overlay to be measured.
+    private var pendingCamera: MapCameraRequest?
+    private var isInsetKnown = false
+    /// Last applied camera request; re-applied when the free map area changes, until the user moves the map.
+    private var lastAppliedCamera: MapCameraRequest?
+    private var isCameraMovedByUser = false
+    private var topInsetPx: CGFloat = 0
     private var isMapKitStarted = false
     private var bottomInsetPx: CGFloat = 0
 
@@ -33,6 +40,16 @@ final class YandexMapViewController: UIViewController, MapViewHandle {
     private lazy var mapObjectDragListener = MarkerDragHandler { [weak self] markerId, point in
         self?.dragListener.onMarkerDragEnd(markerId: markerId, latitude: point.latitude, longitude: point.longitude)
     }
+
+    // MapKit keeps size listeners weakly as well. The map window gets its size after the view's layout, so the
+    // pending camera fit is retried here.
+    private lazy var sizeListener = MapSizeHandler { [weak self] in
+        guard let self else { return }
+        self.applyFocusRect()
+        if let camera = self.pendingCamera { self.moveCamera(camera) } else { self.refitIfUntouched() }
+    }
+
+    private lazy var cameraListener = CameraGestureHandler { [weak self] in self?.isCameraMovedByUser = true }
 
     // Location marker from the mockup (light green halo, white disc, green dot), used for pickup.
     private lazy var locationIcon = Self.locationIcon(color: UIColor(red: 0.298, green: 0.686, blue: 0.314, alpha: 1))
@@ -63,17 +80,33 @@ final class YandexMapViewController: UIViewController, MapViewHandle {
             return
         }
         pendingState = nil
-        bottomInsetPx = CGFloat(state.bottomInsetDp) * UIScreen.main.scale
+        let newTopInsetPx = CGFloat(state.topInsetDp) * UIScreen.main.scale
+        let newBottomInsetPx = CGFloat(state.bottomInsetDp?.floatValue ?? 0) * UIScreen.main.scale
+        let isFreeAreaChanged = newTopInsetPx != topInsetPx || newBottomInsetPx != bottomInsetPx
+        topInsetPx = newTopInsetPx
+        bottomInsetPx = newBottomInsetPx
+        isInsetKnown = state.bottomInsetDp != nil
         applyFocusRect()
         renderMarkers(state.markers)
         renderPolylines(state.polylines)
         if let camera = state.camera { applyCameraOnce(camera) }
+        if isInsetKnown, pendingCamera != nil {
+            DispatchQueue.main.async { [weak self] in
+                guard let self, let camera = self.pendingCamera else { return }
+                self.moveCamera(camera)
+            }
+        } else if isFreeAreaChanged {
+            DispatchQueue.main.async { [weak self] in self?.refitIfUntouched() }
+        }
     }
 
     func dispose() {
         // Native objects may already be destroyed with the map view, so check isValid before touching them.
         placemarks.values.filter { $0.isValid }.forEach { $0.setDragListenerWith(nil) }
         placemarks.removeAll()
+        pendingCamera = nil
+        mapView?.mapWindow.removeSizeChangedListener(with: sizeListener)
+        mapView?.mapWindow.map.removeCameraListener(with: cameraListener)
         polylines.removeAll()
         if let objects, objects.isValid { objects.clear() }
         stopMapKit()
@@ -84,6 +117,8 @@ final class YandexMapViewController: UIViewController, MapViewHandle {
     override func loadView() {
         mapView = YMKMapView(frame: .zero)
         objects = mapView.mapWindow.map.mapObjects.add()
+        mapView.mapWindow.addSizeChangedListener(with: sizeListener)
+        mapView.mapWindow.map.addCameraListener(with: cameraListener)
         view = mapView
     }
 
@@ -95,6 +130,7 @@ final class YandexMapViewController: UIViewController, MapViewHandle {
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
         applyFocusRect()
+        if let camera = pendingCamera { moveCamera(camera) }
     }
 
     override func viewWillAppear(_ animated: Bool) {
@@ -201,8 +237,9 @@ final class YandexMapViewController: UIViewController, MapViewHandle {
         let height = CGFloat(mapView.mapWindow.height())
         guard width > 0, height > 0 else { return }
         let visibleBottom = min(max(height - bottomInsetPx, 0), height)
+        let visibleTop = min(max(topInsetPx, 0), visibleBottom)
         mapView.mapWindow.focusRect = YMKScreenRect(
-            topLeft: YMKScreenPoint(x: 0, y: 0),
+            topLeft: YMKScreenPoint(x: 0, y: Float(visibleTop)),
             bottomRight: YMKScreenPoint(x: Float(width), y: Float(visibleBottom))
         )
     }
@@ -210,11 +247,20 @@ final class YandexMapViewController: UIViewController, MapViewHandle {
     private func applyCameraOnce(_ request: MapCameraRequest) {
         guard request.id != lastCameraRequestId, !request.points.isEmpty else { return }
         lastCameraRequestId = request.id
-        // Fitting needs the final view size, which is unknown before the first layout pass.
-        DispatchQueue.main.async { [weak self] in self?.moveCamera(request) }
+        // Applied from render(state:) or the size listener once the view size and the overlay height are known.
+        pendingCamera = request
+        isCameraMovedByUser = false
     }
 
+    /// Fits the last camera request into the new free area unless the user has moved the map since.
+    private func refitIfUntouched() {
+        guard pendingCamera == nil, !isCameraMovedByUser, let camera = lastAppliedCamera else { return }
+        moveCamera(camera)
+    }
+
+    /// Moves the camera, or keeps the request pending until the map has a size large enough to fit it.
     private func moveCamera(_ request: MapCameraRequest) {
+        guard isInsetKnown else { return }
         let map = mapView.mapWindow.map
         let points = request.points.map { YMKPoint(latitude: $0.latitude, longitude: $0.longitude) }
         let target: YMKCameraPosition
@@ -232,16 +278,24 @@ final class YandexMapViewController: UIViewController, MapViewHandle {
             let width = CGFloat(mapView.mapWindow.width())
             let height = CGFloat(mapView.mapWindow.height())
             let padding = Self.fitPadding * UIScreen.main.scale
-            let visibleBottom = height - bottomInsetPx
-            var focusRect: YMKScreenRect?
-            if width > 2 * padding && visibleBottom > 2 * padding {
-                focusRect = YMKScreenRect(
-                    topLeft: YMKScreenPoint(x: Float(padding), y: Float(padding)),
-                    bottomRight: YMKScreenPoint(x: Float(width - padding), y: Float(visibleBottom - padding))
-                )
+            // MapKit asserts on a missing or empty focus rect, so fitting waits for a real size. A panel taller
+            // than the map falls back to the whole map.
+            guard width > 2 * padding, height > 2 * padding else { return }
+            // Overlays leaving too little room fall back to the whole map.
+            var visibleTop = topInsetPx
+            var visibleBottom = height - bottomInsetPx
+            if visibleBottom - visibleTop <= 2 * padding {
+                visibleTop = 0
+                visibleBottom = height
             }
+            let focusRect = YMKScreenRect(
+                topLeft: YMKScreenPoint(x: Float(padding), y: Float(visibleTop + padding)),
+                bottomRight: YMKScreenPoint(x: Float(width - padding), y: Float(visibleBottom - padding))
+            )
             target = map.cameraPosition(with: geometry, focus: focusRect, azimuth: 0, tilt: 0)
         }
+        pendingCamera = nil
+        lastAppliedCamera = request
         map.move(
             with: target,
             animation: YMKAnimation(type: .smooth, duration: Self.cameraAnimationSeconds),
@@ -312,5 +366,32 @@ private final class MarkerDragHandler: NSObject, YMKMapObjectDragListener {
         let point = (mapObject as? YMKPlacemarkMapObject)?.geometry ?? lastPoints[key]
         lastPoints[key] = nil
         if let point = point { onDragEnd(markerId, point) }
+    }
+}
+
+/// Forwards map window size changes to a closure.
+private final class MapSizeHandler: NSObject, YMKMapSizeChangedListener {
+    private let onChange: () -> Void
+
+    init(onChange: @escaping () -> Void) {
+        self.onChange = onChange
+    }
+
+    func onMapWindowSizeChanged(with mapWindow: YMKMapWindow, newWidth: Int, newHeight: Int) {
+        onChange()
+    }
+}
+
+/// Reports camera moves made by the user's gestures.
+private final class CameraGestureHandler: NSObject, YMKMapCameraListener {
+    private let onGesture: () -> Void
+
+    init(onGesture: @escaping () -> Void) {
+        self.onGesture = onGesture
+    }
+
+    func onCameraPositionChanged(with map: YMKMap, cameraPosition: YMKCameraPosition,
+                                 cameraUpdateReason: YMKCameraUpdateReason, finished: Bool) {
+        if cameraUpdateReason == .gestures { onGesture() }
     }
 }

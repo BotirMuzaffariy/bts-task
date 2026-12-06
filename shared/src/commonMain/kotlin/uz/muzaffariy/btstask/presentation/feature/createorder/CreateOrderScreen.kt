@@ -23,7 +23,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -31,6 +31,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
 import org.jetbrains.compose.resources.stringResource
 import uz.muzaffariy.btstask.domain.model.DomainRouteM
 import uz.muzaffariy.btstask.presentation.designsystem.BtsCorners
@@ -69,7 +70,7 @@ internal fun CreateOrderScreen(
         // every keyboard frame makes it stutter and briefly shows an empty area under it.
         // The panel overlays the map, so its height is reported as a map inset to keep markers in view.
         val density = LocalDensity.current
-        var panelHeightDp by remember { mutableFloatStateOf(0f) }
+        var panelHeightDp by remember { mutableStateOf<Float?>(null) }
         Box(modifier = Modifier.fillMaxSize().padding(innerPadding)) {
             MapArea(
                 state = state,
@@ -105,13 +106,24 @@ private fun MapArea(
         )
         if (state.isLocationBlocked) {
             Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-                if (state.locationAccess == LocationAccess.PermissionDenied) {
-                    BtsPermissionDeniedView(onOpenSettings = { onIntent(CreateOrderIntent.OpenSettingsClicked) })
-                } else {
-                    BtsLocationDisabledView()
+                // The form panel overlays the bottom of this area, so the message is centered above it.
+                Box(modifier = Modifier.padding(bottom = (mapState.bottomInsetDp ?: 0f).dp)) {
+                    LocationBlockedView(state.locationAccess, onIntent)
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun LocationBlockedView(
+    locationAccess: LocationAccess,
+    onIntent: (CreateOrderIntent) -> Unit,
+) {
+    if (locationAccess == LocationAccess.PermissionDenied) {
+        BtsPermissionDeniedView(onOpenSettings = { onIntent(CreateOrderIntent.OpenSettingsClicked) })
+    } else {
+        BtsLocationDisabledView()
     }
 }
 

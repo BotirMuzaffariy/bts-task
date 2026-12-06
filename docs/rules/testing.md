@@ -13,7 +13,7 @@
 |---|---|
 | ViewModels | intents → state transitions; events emitted; loading/empty/error/permission/GPS states |
 | Use cases | `CreateOrderUseCase`: validation, route required, number collision → regenerate, retry limit |
-| Repository | ordering newest first, search partial + case-insensitive (with an in-memory DB where feasible) |
+| Repository | ordering nearest first, search partial + case-insensitive (with an in-memory DB where feasible) |
 | UI mappers | distance formatting ("20 KM"), address lines, order number display |
 
 ## Conventions

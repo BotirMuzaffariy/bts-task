@@ -4,7 +4,11 @@ import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.firstOrNull
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import uz.muzaffariy.btstask.core.base.BaseViewModel
@@ -38,12 +42,20 @@ internal class CreateOrderViewModel(
     private val addressJobs = mutableMapOf<OrderPointField, Job>()
     private var locateJob: Job? = null
     private var routeJob: Job? = null
+    private var serviceWatchJob: Job? = null
     private var nextCameraId = 0L
     private var isPermissionRequestPending = false
 
     override fun onIntent(intent: CreateOrderIntent) {
         when (intent) {
-            CreateOrderIntent.ScreenResumed -> applyPermissionStatus(locationAvailability.permissionStatus())
+            CreateOrderIntent.ScreenResumed -> {
+                applyPermissionStatus(locationAvailability.permissionStatus())
+                watchLocationService()
+            }
+            CreateOrderIntent.ScreenPaused -> {
+                serviceWatchJob?.cancel()
+                serviceWatchJob = null
+            }
             is CreateOrderIntent.LocationPermissionResult -> {
                 isPermissionRequestPending = false
                 applyPermissionStatus(intent.status)
@@ -73,6 +85,18 @@ internal class CreateOrderViewModel(
                     updateState { copy(locationAccess = LocationAccess.LocationDisabled) }
                 }
         }
+    }
+
+    /** The system location switch can flip without the screen pausing (Quick Settings), so re-check on change. */
+    private fun watchLocationService() {
+        serviceWatchJob?.cancel()
+        serviceWatchJob =
+            locationAvailability
+                .observeLocationServiceEnabled()
+                .distinctUntilChanged()
+                .drop(1)
+                .onEach { applyPermissionStatus(locationAvailability.permissionStatus()) }
+                .launchIn(viewModelScope)
     }
 
     /** Guards against re-asking on every resume while the system dialog is still open. */
@@ -137,7 +161,9 @@ internal class CreateOrderViewModel(
     ) {
         updateField(field) { copy(isLoading = true) }
         try {
-            val address = geocoder.geocode(query.trim())
+            // The other field's point is the best hint for which city the user means.
+            val near = if (field == OrderPointField.Pickup) currentState.dropoff.point else currentState.pickup.point
+            val address = geocoder.geocode(query.trim(), near)
             if (address == null) {
                 updateField(field) { copy(isLoading = false, message = CreateOrderMessage.AddressNotFound) }
                 return

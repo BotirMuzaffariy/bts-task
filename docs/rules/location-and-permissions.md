@@ -61,3 +61,8 @@ _Append entries as work lands._
   assignment) and `rememberAppSettingsOpener()`. Design system: `BtsPermissionDeniedView`,
   `BtsLocationDisabledView`. Both platform modules register the tracker and availability. Runtime behaviour
   is checked together with the create order screen.
+- 2026-12-06 — `LocationAvailability.observeLocationServiceEnabled()`: Android listens to
+  `PROVIDERS_CHANGED_ACTION`, so turning GPS on/off from Quick Settings (no ON_STOP) updates both map screens
+  while they are visible. iOS emits the current value once: location services can only be toggled in the
+  Settings app, which already stops and restarts the screen. Create order sends `ScreenPaused` to stop
+  observing.

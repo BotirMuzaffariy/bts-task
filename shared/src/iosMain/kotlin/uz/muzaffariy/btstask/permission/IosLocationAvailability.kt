@@ -1,6 +1,8 @@
 package uz.muzaffariy.btstask.permission
 
 import kotlinx.cinterop.ExperimentalForeignApi
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flow
 import platform.CoreLocation.CLAuthorizationStatus
 import platform.CoreLocation.CLLocationManager
 import platform.CoreLocation.kCLAuthorizationStatusAuthorizedAlways
@@ -14,6 +16,12 @@ internal class IosLocationAvailability : LocationAvailability {
         CLLocationManager().authorizationStatus.toPermissionStatus()
 
     override fun isLocationServiceEnabled(): Boolean = CLLocationManager.locationServicesEnabled()
+
+    /**
+     * Location services can only be toggled in the Settings app, which backgrounds this one; the screen
+     * stop/start recheck already covers it, so a single snapshot is enough.
+     */
+    override fun observeLocationServiceEnabled(): Flow<Boolean> = flow { emit(isLocationServiceEnabled()) }
 }
 
 /** Restricted and denied both mean the user cannot grant access from within the app. */

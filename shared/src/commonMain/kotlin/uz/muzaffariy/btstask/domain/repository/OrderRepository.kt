@@ -6,7 +6,7 @@ import uz.muzaffariy.btstask.domain.model.DomainOrderM
 
 /** The single source of orders. */
 interface OrderRepository {
-    /** Orders whose number contains [numberQuery] (blank = all), newest first. */
+    /** Orders whose number contains [numberQuery] (blank = all), nearest (shortest distance) first. */
     fun observeOrders(numberQuery: String): Flow<List<DomainOrderM>>
 
     /** Emits the order with [orderId], or null when it does not exist. */

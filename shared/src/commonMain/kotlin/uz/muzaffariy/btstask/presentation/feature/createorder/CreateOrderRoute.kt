@@ -34,6 +34,7 @@ internal fun CreateOrderRoute(
     val openAppSettings = rememberAppSettingsOpener()
 
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.onIntent(CreateOrderIntent.ScreenResumed) }
+    LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) { viewModel.onIntent(CreateOrderIntent.ScreenPaused) }
     CollectEvents(viewModel.events) { event ->
         when (event) {
             CreateOrderEvent.RequestLocationPermission -> requestPermission()

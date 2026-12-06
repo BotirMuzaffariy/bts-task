@@ -7,8 +7,13 @@ data class MapState(
     val markers: List<MapMarker> = emptyList(),
     val polylines: List<MapPolyline> = emptyList(),
     val camera: MapCameraRequest? = null,
-    /** Height in dp of UI overlaying the bottom of the map; the camera centers and fits in the area above it. */
-    val bottomInsetDp: Float = 0f,
+    /**
+     * Height in dp of UI overlaying the bottom of the map; the camera centers and fits in the area above it.
+     * Null until the overlay is measured: camera moves wait for it, so a fit is not hidden behind the overlay.
+     */
+    val bottomInsetDp: Float? = null,
+    /** Height in dp of UI overlaying the top of the map (e.g. a banner); the camera keeps clear of it too. */
+    val topInsetDp: Float = 0f,
 )
 
 /** Identifies a marker so the map can update it in place and report drags. */

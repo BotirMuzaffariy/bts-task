@@ -104,3 +104,10 @@ _Append entries as work lands._
   line becomes the live user→dropoff route (A→B is shown until the first one arrives). One tracking job switches
   the destination with `flatMapLatest` on `isPickupReached`. Pickup marker has no halo on order details
   (`MapMarker.hasHalo`); create order keeps it.
+- 2026-12-06 — Camera: `MapState.bottomInsetDp` is null until the overlay panel is measured and camera moves
+  wait for it and for a usable map size (MapKit asserts on an empty focus rect; this crashed iOS on order
+  details). `topInsetDp` keeps the fit clear of the permission/GPS banner. When the free area changes the last
+  camera request is re-fitted unless the user has moved the map (camera listener, gesture reason). Android camera
+  handling lives in `MapCameraController`; iOS uses a map size listener for the same retry.
+- 2026-12-06 — Geocoding: free-text search is biased to ±0.3° (~30 km) around the other field's point and
+  searches businesses as well as toponyms (`GEO | BIZ`), so places like bazaars resolve in the user's city.

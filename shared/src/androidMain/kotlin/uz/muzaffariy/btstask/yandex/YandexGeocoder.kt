@@ -30,6 +30,9 @@ private const val SEARCH_AREA_WEST = 55.9
 private const val SEARCH_AREA_NORTH = 45.6
 private const val SEARCH_AREA_EAST = 73.2
 
+// About 30 km: wide enough for a whole city, narrow enough to prefer it over namesakes elsewhere.
+private const val NEAR_SEARCH_RADIUS_DEGREES = 0.3
+
 /** [Geocoder] backed by the MapKit search manager; MapKit must be used from the main thread. */
 internal class YandexGeocoder : Geocoder {
     private val searchManager: SearchManager by lazy {
@@ -46,18 +49,29 @@ internal class YandexGeocoder : Geocoder {
             )
         }
 
-    override suspend fun geocode(query: String): DomainAddressM? =
+    override suspend fun geocode(
+        query: String,
+        near: DomainGeoPointM?,
+    ): DomainAddressM? =
         search { listener ->
             searchManager.submit(
                 query,
-                Geometry.fromBoundingBox(
-                    BoundingBox(
-                        Point(SEARCH_AREA_SOUTH, SEARCH_AREA_WEST),
-                        Point(SEARCH_AREA_NORTH, SEARCH_AREA_EAST),
-                    ),
-                ),
-                SearchOptions().setSearchTypes(SearchType.GEO.value).setResultPageSize(1),
+                Geometry.fromBoundingBox(searchArea(near)),
+                // Places such as bazaars are businesses, not toponyms, so both kinds are searched.
+                SearchOptions()
+                    .setSearchTypes(SearchType.GEO.value or SearchType.BIZ.value)
+                    .setResultPageSize(1),
                 listener,
+            )
+        }
+
+    private fun searchArea(near: DomainGeoPointM?): BoundingBox =
+        if (near == null) {
+            BoundingBox(Point(SEARCH_AREA_SOUTH, SEARCH_AREA_WEST), Point(SEARCH_AREA_NORTH, SEARCH_AREA_EAST))
+        } else {
+            BoundingBox(
+                Point(near.latitude - NEAR_SEARCH_RADIUS_DEGREES, near.longitude - NEAR_SEARCH_RADIUS_DEGREES),
+                Point(near.latitude + NEAR_SEARCH_RADIUS_DEGREES, near.longitude + NEAR_SEARCH_RADIUS_DEGREES),
             )
         }
 

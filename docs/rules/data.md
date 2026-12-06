@@ -23,8 +23,8 @@
 | `pickup_latitude`, `pickup_longitude` | Double | |
 | `dropoff_title`, `dropoff_subtitle` | String | |
 | `dropoff_latitude`, `dropoff_longitude` | Double | |
-| `distance_meters` | Double | taken from the A→B route |
-| `created_at` | Long (epoch millis) | ordering: newest first |
+| `distance_meters` | Double | taken from the A→B route; ordering: nearest first |
+| `created_at` | Long (epoch millis) | tie-break ordering: newer first |
 
 The A→B polyline is **not** stored; it is recalculated on the details screen (always current road data,
 smaller DB). Distance is stored because the list shows it without a map.
@@ -32,7 +32,7 @@ smaller DB). Distance is stored because the list shows it without a map.
 ## DAO
 
 - `observeOrders(numberQuery: String): Flow<List<OrderEntity>>` — `WHERE number LIKE '%' || :numberQuery || '%'
-  ESCAPE '\' ORDER BY created_at DESC`. The repository trims and upper-cases the query and escapes the LIKE
+  ESCAPE '\' ORDER BY distance_meters ASC, created_at DESC`. The repository trims and upper-cases the query and escapes the LIKE
   wildcards (`\`, `%`, `_`), so user input is matched literally.
 - `observeOrder(orderId): Flow<OrderEntity?>`
 - `insert(order): Long` with `OnConflictStrategy.IGNORE` → returns `-1` when the UNIQUE `number` already exists;
@@ -68,3 +68,5 @@ _Append entries as work lands._
   `sqlite-bundled` 2.7.1. No database code yet.
 - 2026-12-06 — Checked on the iOS simulator against the real database file: orders newest first, partial
   number search, `\`-escaped `_` matches literally, a duplicate number insert is ignored (0 rows changed).
+- 2026-12-06 — List ordering is nearest first: `ORDER BY distance_meters ASC, created_at DESC` (shortest A→B
+  distance on top, newer first on equal distance).

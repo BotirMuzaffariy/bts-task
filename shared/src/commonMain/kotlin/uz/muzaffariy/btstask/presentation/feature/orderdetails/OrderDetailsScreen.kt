@@ -9,6 +9,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -70,12 +71,17 @@ private fun OrderContent(
     order: UiOrderM,
     onIntent: (OrderDetailsIntent) -> Unit,
 ) {
-    // The panel overlays the map, so its height is reported as a map inset to keep both points in view.
+    // The panel and the banner overlay the map, so their heights are map insets that keep both points in view.
     val density = LocalDensity.current
-    var panelHeightDp by remember { mutableFloatStateOf(0f) }
+    var panelHeightDp by remember { mutableStateOf<Float?>(null) }
+    var bannerHeightDp by remember { mutableFloatStateOf(0f) }
     Box(modifier = Modifier.fillMaxSize()) {
         YandexMap(
-            state = state.mapState.copy(bottomInsetDp = panelHeightDp),
+            state =
+                state.mapState.copy(
+                    bottomInsetDp = panelHeightDp,
+                    topInsetDp = if (state.isLocationBlocked) bannerHeightDp else 0f,
+                ),
             onMarkerDragged = { _, _ -> },
             modifier = Modifier.fillMaxSize(),
         )
@@ -83,7 +89,11 @@ private fun OrderContent(
             LocationBanner(
                 isPermissionDenied = state.locationAccess == LocationAccess.PermissionDenied,
                 onOpenSettings = { onIntent(OrderDetailsIntent.OpenSettingsClicked) },
-                modifier = Modifier.align(Alignment.TopCenter).padding(BtsSpacing.Space12),
+                modifier =
+                    Modifier
+                        .align(Alignment.TopCenter)
+                        .onSizeChanged { bannerHeightDp = it.height / density.density }
+                        .padding(BtsSpacing.Space12),
             )
         }
         OrderDetailsPanel(

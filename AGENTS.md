@@ -9,7 +9,7 @@ screens backed by **Yandex MapKit**.
 
 | Screen | Purpose |
 |---|---|
-| Order list (`orderlist`) | Home tab. All orders from the local DB, newest first, search by order number |
+| Order list (`orderlist`) | Home tab. All orders from the local DB, nearest (shortest distance) first, search by order number |
 | Order details (`orderdetails`) | Full-screen Yandex map: A→B route, live user marker, live route user→B, details sheet |
 | Create order (`createorder`) | Second tab. Map with two draggable markers + "Qayerdan"/"Qayerga" fields, GPS prefill, reverse geocoding, route, save |
 

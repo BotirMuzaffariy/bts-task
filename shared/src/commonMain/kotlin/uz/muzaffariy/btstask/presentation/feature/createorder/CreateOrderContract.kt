@@ -81,6 +81,9 @@ internal sealed interface CreateOrderIntent : BaseIntent {
     /** The screen started or returned to the foreground: re-check permission and GPS. */
     data object ScreenResumed : CreateOrderIntent
 
+    /** The screen left the foreground: stop watching the system location switch. */
+    data object ScreenPaused : CreateOrderIntent
+
     data class LocationPermissionResult(
         val status: LocationPermissionStatus,
     ) : CreateOrderIntent

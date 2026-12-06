@@ -233,6 +233,23 @@ class OrderDetailsViewModelTest {
         }
 
     @Test
+    fun `gps turned on while started clears the banner and starts tracking`() =
+        runTest {
+            availability.isServiceEnabled = false
+            val viewModel = viewModel()
+            advanceUntilIdle()
+            viewModel.onIntent(OrderDetailsIntent.ScreenStarted)
+            advanceUntilIdle()
+
+            availability.isServiceEnabled = true
+            tracker.emit(USER_NEAR)
+            advanceUntilIdle()
+
+            assertEquals(LocationAccess.Available, viewModel.state.value.locationAccess)
+            assertEquals(USER_NEAR, viewModel.state.value.userLocation)
+        }
+
+    @Test
     fun `permission granted from dialog starts tracking`() =
         runTest {
             availability.status = LocationPermissionStatus.NotDetermined
