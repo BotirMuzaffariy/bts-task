@@ -17,7 +17,6 @@ private val LIKE_WILDCARDS = setOf(LIKE_ESCAPE, '%', '_')
 internal class OrderRepositoryImpl(
     private val orderDao: OrderDao,
 ) : OrderRepository {
-
     override fun observeOrders(numberQuery: String): Flow<List<DomainOrderM>> =
         orderDao
             .observeOrders(normalizeNumberQuery(numberQuery))

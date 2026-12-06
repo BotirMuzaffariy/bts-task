@@ -107,6 +107,12 @@ dependencies {
     }
 }
 
+compose.resources {
+    packageOfResClass = "uz.muzaffariy.btstask.resources"
+    publicResClass = false
+    generateResClass = always
+}
+
 room {
     schemaDirectory("$projectDir/schemas")
 }

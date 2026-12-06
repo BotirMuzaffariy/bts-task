@@ -1,0 +1,9 @@
+<resources>
+    <string name="app_name">BTS</string>
+    <string name="tab_home">Asosiy</string>
+    <string name="tab_create_order">Yangi buyurtma</string>
+    <string name="common_retry">Qayta urinish</string>
+    <string name="order_list_title">Buyurtmalar</string>
+    <string name="create_order_title">Yangi buyurtma yaratish</string>
+    <string name="order_details_title">Buyurtma</string>
+</resources>

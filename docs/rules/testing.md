@@ -44,3 +44,8 @@ _Append entries as work lands._
 - 2026-12-05 — `FakeOrderDao` (pushable observe flows, scripted insert row id, records queries/entities).
   Tests for `OrderEntityMapper` (both directions, round trip) and `OrderRepositoryImpl` (query trim/upper-case,
   LIKE wildcard escaping, mapping and order preserved, null order, `Inserted` / `DuplicateNumber`). 47 JVM tests total.
+- 2026-12-05 — `di/SharedModulesTest` (7 tests): builds an isolated graph with
+  `koinApplication { modules(sharedModules + overrides) }` (no global `startKoin`), replacing `OrderDao` with
+  `FakeOrderDao`; checks that the repository, use case, clock and number generator resolve and that scopes
+  are right (repository singleton, use case factory). The platform module (real Room builder) is not covered
+  by unit tests. 54 JVM tests in total.

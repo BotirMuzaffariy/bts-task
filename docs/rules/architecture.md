@@ -121,3 +121,11 @@ _Append entries as work lands: date, what was built, key files, gotchas._
   location flow as a parameter; recalculates on the first fix and then only after ≥ 50 m from the last
   calculation point; `mapLatest` cancels stale calculations; `MapServiceException` → `Failed` without ending
   the flow). Time uses `kotlin.time.Instant`/`Clock` — no opt-in needed on Kotlin 2.4.
+- 2026-12-05 — Koin DI (`di/`): `dataModule` (Room `AppDatabase` from the platform builder, `OrderDao`,
+  `OrderRepository`), `domainModule` (`Clock.System`, `RandomOrderNumberGenerator`, `CreateOrderUseCase` as a
+  factory), `internal expect val platformModule` (Room builder: Android with `androidContext()`, iOS
+  Documents path). `sharedModules` excludes the platform module so tests can build the graph with fakes.
+  Entry points are symmetric `KoinInitializer` objects: Android `KoinInitializer.start(context)` from
+  `BtsApplication.onCreate`, iOS `KoinInitializer.shared.start()` from the SwiftUI `App` initializer. The
+  app modules need no Koin dependency of their own. `TrackRouteToDestinationUseCase` is registered once a
+  `RouteProvider` implementation exists.

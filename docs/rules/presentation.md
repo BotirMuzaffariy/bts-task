@@ -2,17 +2,20 @@
 
 ## Navigation
 
-JetBrains `navigation-compose`, type-safe `@Serializable` routes:
+JetBrains `navigation-compose`, type-safe `@Serializable` navigation keys. They are named `*Destination`
+because `XxxRoute` is the screen composable that wires the ViewModel (see [mvi.md](mvi.md)):
 
-| Route | Screen | Bottom bar |
+| Destination | Screen | Bottom bar |
 |---|---|---|
-| `OrderListRoute` | Order list ("Asosiy" tab) | visible |
-| `CreateOrderRoute` | Create order ("Yangi buyurtma" tab) | visible |
-| `OrderDetailsRoute(orderId: Long)` | Order map | hidden (full screen) |
+| `OrderListDestination` | Order list ("Asosiy" tab, start destination) | visible |
+| `CreateOrderDestination` | Create order ("Yangi buyurtma" tab) | visible |
+| `OrderDetailsDestination(orderId: Long)` | Order map | hidden (full screen) |
 
 - Back on create order returns to the list tab. After a successful save the ViewModel sends
   `NavigateBack`-style event → navigate to the list tab; the new order appears because the list observes the DB Flow.
 - Tab switching uses `launchSingleTop` + `restoreState` so tabs do not stack.
+- Insets: the root `Scaffold` reserves space only for the bottom bar (`contentWindowInsets = WindowInsets(0)`);
+  each screen handles the status/navigation bar insets itself (its own top bar or a full-screen map).
 
 ## Design system (from the provided UI designs)
 
@@ -42,3 +45,14 @@ not raw strings, so they stay testable and resource-free.
 ## Implementation log
 
 _Append entries as work lands._
+
+- 2026-12-05 — App shell. `presentation/designsystem/`: `BtsColors` (primary `#4CAF50`, light grey
+  background, white surface, secondary grey text), `BtsTypography`, `BtsSpacing`/`BtsCorners` (numeric names: `Space16`, `Radius12`), `BtsTheme`
+  (light only), components `BtsLoadingView` and `BtsMessageView` (title, optional message and action) for
+  loading/empty/error states. `presentation/navigation/`: destinations, `TopLevelDestination` enum (tab →
+  destination, label, icon), `BtsBottomBar` (selection via `hasRoute` on the destination hierarchy;
+  `isTopLevel` hides the bar on order details), `AppNavHost` with title-only placeholder screens until the
+  real screens land, `navigateToTopLevel`. `App()` = `BtsTheme` + `Scaffold` + nav host. Strings in
+  `composeResources/values/strings.xml`; the generated `Res` class is internal, package
+  `uz.muzaffariy.btstask.resources`. Tab icons are vector drawables in `composeResources/drawable/`
+  (no material-icons dependency).
