@@ -105,7 +105,7 @@ iosApp/iosApp/Yandex/               # Swift: YandexMapViewFactory, YandexGeocodi
 | iOS Yandex code in Swift + callback bridges | Swift cannot implement Kotlin `suspend` functions; cinterop of the large ObjC SDK is fragile and slows builds |
 | No SKIE | It targets calling Kotlin from Swift (the opposite direction), and lags new Kotlin releases |
 | Own permission handling (no moko-permissions) | Small amount of code, no Kotlin-version coupling, full control over denied / GPS-off states |
-| Android `minSdk 24`, iOS deployment target 15.0 | Covers practically all devices; iOS 15 is above Yandex's iOS 13 minimum |
+| Android `minSdk 26`, iOS deployment target 15.0 | Android: covers practically all devices. iOS 15.0 is the minimum of Yandex MapKit 4.45 (its podspec) |
 
 ## Implementation log
 

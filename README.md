@@ -12,6 +12,7 @@ All orders are stored in and read from the device's local database (Room KMP).
 
 ## Requirements
 
+- Android 8.0+ (`minSdk 26`), iOS 15.0+
 - JDK 17+, Android Studio (AGP 9.x), Android SDK 37
 - Xcode 16+, CocoaPods (`brew install cocoapods`)
 - A Yandex MapKit API key (MapKit **full** SDK, 4.45) — get one in the
