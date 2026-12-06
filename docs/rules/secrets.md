@@ -25,3 +25,6 @@ The key is **never** hard-coded, committed, or logged.
 ## Implementation log
 
 _Append entries as work lands._
+- 2026-12-06 — Android key: `androidApp/build.gradle.kts` → `BuildConfig.YANDEX_MAPKIT_API_KEY` (empty if
+  missing). iOS: `Config.xcconfig` includes `Secrets.xcconfig` (git-ignored, template `.example`) →
+  Info.plist `YandexMapKitApiKey` → Swift `YMKMapKit.setApiKey`.

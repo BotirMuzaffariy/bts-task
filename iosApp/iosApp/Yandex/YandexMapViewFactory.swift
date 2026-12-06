@@ -1,0 +1,302 @@
+import Shared
+import UIKit
+import YandexMapsMobile
+
+/// Creates one `YandexMapViewController` per map composable.
+final class YandexMapViewFactory: MapViewFactory {
+    func create(dragListener: MarkerDragListener) -> MapViewHandle {
+        YandexMapViewController(dragListener: dragListener)
+    }
+}
+
+/// Owns a `YMKMapView`, draws the shared `MapState` into it and reports marker drags back to Kotlin.
+final class YandexMapViewController: UIViewController, MapViewHandle {
+    private static let routeWidth: Float = 5
+    private static let secondaryDash: Float = 10
+    private static let secondaryGap: Float = 6
+    private static let fitPadding: CGFloat = 64
+    private static let defaultZoom: Float = 15
+    private static let cameraAnimationSeconds: Float = 0.4
+    private static let pinSize = CGSize(width: 28, height: 38)
+
+    private let dragListener: MarkerDragListener
+    private var mapView: YMKMapView!
+    private var objects: YMKMapObjectCollection!
+    private var placemarks: [MarkerId: YMKPlacemarkMapObject] = [:]
+    private var polylines: [PolylineId: YMKPolylineMapObject] = [:]
+    private var pendingState: MapState?
+    private var lastCameraRequestId: Int64?
+    private var isMapKitStarted = false
+    private var bottomInsetPx: CGFloat = 0
+
+    // MapKit keeps drag listeners weakly, so the controller owns this strongly.
+    private lazy var mapObjectDragListener = MarkerDragHandler { [weak self] markerId, point in
+        self?.dragListener.onMarkerDragEnd(markerId: markerId, latitude: point.latitude, longitude: point.longitude)
+    }
+
+    // Location marker from the mockup (light green halo, white disc, green dot), used for pickup and user.
+    private lazy var locationIcon = Self.locationIcon(color: UIColor(red: 0.298, green: 0.686, blue: 0.314, alpha: 1))
+    private var pickupIcon: UIImage { locationIcon }
+    private var userIcon: UIImage { locationIcon }
+    private lazy var dropoffIcon = Self.pinIcon(color: UIColor(red: 0.298, green: 0.686, blue: 0.314, alpha: 1), size: Self.pinSize)
+
+    init(dragListener: MarkerDragListener) {
+        self.dragListener = dragListener
+        super.init(nibName: nil, bundle: nil)
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
+
+    // MARK: MapViewHandle
+
+    var viewController: UIViewController { self }
+
+    func render(state: MapState) {
+        guard isViewLoaded else {
+            pendingState = state
+            return
+        }
+        pendingState = nil
+        bottomInsetPx = CGFloat(state.bottomInsetDp) * UIScreen.main.scale
+        applyFocusRect()
+        renderMarkers(state.markers)
+        renderPolylines(state.polylines)
+        if let camera = state.camera { applyCameraOnce(camera) }
+    }
+
+    func dispose() {
+        placemarks.values.forEach { $0.setDragListenerWith(nil) }
+        placemarks.removeAll()
+        polylines.removeAll()
+        objects?.clear()
+        stopMapKit()
+    }
+
+    // MARK: UIViewController
+
+    override func loadView() {
+        mapView = YMKMapView(frame: .zero)
+        objects = mapView.mapWindow.map.mapObjects.add()
+        view = mapView
+    }
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        if let state = pendingState { render(state: state) }
+    }
+
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        applyFocusRect()
+    }
+
+    override func viewWillAppear(_ animated: Bool) {
+        super.viewWillAppear(animated)
+        startMapKit()
+    }
+
+    override func viewDidDisappear(_ animated: Bool) {
+        super.viewDidDisappear(animated)
+        stopMapKit()
+    }
+
+    private func startMapKit() {
+        guard !isMapKitStarted else { return }
+        isMapKitStarted = true
+        YMKMapKit.sharedInstance().onStart()
+    }
+
+    private func stopMapKit() {
+        guard isMapKitStarted else { return }
+        isMapKitStarted = false
+        YMKMapKit.sharedInstance().onStop()
+    }
+
+    // MARK: Markers and polylines
+
+    private func renderMarkers(_ markers: [MapMarker]) {
+        let wanted = Set(markers.map { $0.id })
+        for id in placemarks.keys where !wanted.contains(id) {
+            if let placemark = placemarks.removeValue(forKey: id) { objects.remove(with: placemark) }
+        }
+        for marker in markers {
+            let placemark = placemarks[marker.id] ?? createPlacemark(for: marker.id)
+            let point = YMKPoint(latitude: marker.point.latitude, longitude: marker.point.longitude)
+            if placemark.geometry.latitude != point.latitude || placemark.geometry.longitude != point.longitude {
+                placemark.geometry = point
+            }
+            placemark.isDraggable = marker.isDraggable
+        }
+    }
+
+    private func createPlacemark(for id: MarkerId) -> YMKPlacemarkMapObject {
+        let placemark = objects.addPlacemark()
+        let style = YMKIconStyle()
+        let icon: UIImage
+        switch id {
+        case .pickup:
+            icon = pickupIcon
+            placemark.zIndex = 1
+        case .dropoff:
+            icon = dropoffIcon
+            style.anchor = NSValue(cgPoint: CGPoint(x: 0.5, y: 1))
+            placemark.zIndex = 2
+        default:
+            icon = userIcon
+            placemark.zIndex = 3
+        }
+        placemark.setIconWith(icon, style: style)
+        placemark.userData = id
+        placemark.setDragListenerWith(mapObjectDragListener)
+        placemarks[id] = placemark
+        return placemark
+    }
+
+    private func renderPolylines(_ wanted: [MapPolyline]) {
+        let wantedIds = Set(wanted.map { $0.id })
+        for id in polylines.keys where !wantedIds.contains(id) {
+            if let polyline = polylines.removeValue(forKey: id) { objects.remove(with: polyline) }
+        }
+        for polyline in wanted {
+            let geometry = YMKPolyline(points: polyline.points.map { YMKPoint(latitude: $0.latitude, longitude: $0.longitude) })
+            if let existing = polylines[polyline.id] {
+                existing.geometry = geometry
+            } else {
+                polylines[polyline.id] = createPolyline(geometry, style: polyline.style)
+            }
+        }
+    }
+
+    private func createPolyline(_ geometry: YMKPolyline, style: PolylineStyle) -> YMKPolylineMapObject {
+        let polyline = objects.addPolyline(with: geometry)
+        polyline.strokeWidth = Self.routeWidth
+        if style == .secondary {
+            polyline.setStrokeColorWith(UIColor(red: 0.161, green: 0.475, blue: 1, alpha: 1))
+            polyline.dashLength = Self.secondaryDash
+            polyline.gapLength = Self.secondaryGap
+        } else {
+            polyline.setStrokeColorWith(UIColor(red: 0.298, green: 0.686, blue: 0.314, alpha: 1))
+        }
+        return polyline
+    }
+
+    // MARK: Camera
+
+    /// Restricts the map's "visible area" to the part not covered by overlays so camera moves center there.
+    private func applyFocusRect() {
+        guard isViewLoaded else { return }
+        let width = CGFloat(mapView.mapWindow.width())
+        let height = CGFloat(mapView.mapWindow.height())
+        guard width > 0, height > 0 else { return }
+        let visibleBottom = min(max(height - bottomInsetPx, 0), height)
+        mapView.mapWindow.focusRect = YMKScreenRect(
+            topLeft: YMKScreenPoint(x: 0, y: 0),
+            bottomRight: YMKScreenPoint(x: Float(width), y: Float(visibleBottom))
+        )
+    }
+
+    private func applyCameraOnce(_ request: MapCameraRequest) {
+        guard request.id != lastCameraRequestId, !request.points.isEmpty else { return }
+        lastCameraRequestId = request.id
+        // Fitting needs the final view size, which is unknown before the first layout pass.
+        DispatchQueue.main.async { [weak self] in self?.moveCamera(request) }
+    }
+
+    private func moveCamera(_ request: MapCameraRequest) {
+        let map = mapView.mapWindow.map
+        let points = request.points.map { YMKPoint(latitude: $0.latitude, longitude: $0.longitude) }
+        let target: YMKCameraPosition
+        if points.count == 1, let point = points.first {
+            target = YMKCameraPosition(target: point, zoom: request.zoom?.floatValue ?? Self.defaultZoom, azimuth: 0, tilt: 0)
+        } else {
+            let south = points.map { $0.latitude }.min() ?? 0
+            let north = points.map { $0.latitude }.max() ?? 0
+            let west = points.map { $0.longitude }.min() ?? 0
+            let east = points.map { $0.longitude }.max() ?? 0
+            let geometry = YMKGeometry(boundingBox: YMKBoundingBox(
+                southWest: YMKPoint(latitude: south, longitude: west),
+                northEast: YMKPoint(latitude: north, longitude: east)
+            ))
+            let width = CGFloat(mapView.mapWindow.width())
+            let height = CGFloat(mapView.mapWindow.height())
+            let padding = Self.fitPadding * UIScreen.main.scale
+            let visibleBottom = height - bottomInsetPx
+            var focusRect: YMKScreenRect?
+            if width > 2 * padding && visibleBottom > 2 * padding {
+                focusRect = YMKScreenRect(
+                    topLeft: YMKScreenPoint(x: Float(padding), y: Float(padding)),
+                    bottomRight: YMKScreenPoint(x: Float(width - padding), y: Float(visibleBottom - padding))
+                )
+            }
+            target = map.cameraPosition(with: geometry, focus: focusRect, azimuth: 0, tilt: 0)
+        }
+        map.move(
+            with: target,
+            animation: YMKAnimation(type: .smooth, duration: Self.cameraAnimationSeconds),
+            cameraCallback: nil
+        )
+    }
+
+    // MARK: Icons
+
+    private static func locationIcon(color: UIColor) -> UIImage {
+        let size: CGFloat = 44
+        return UIGraphicsImageRenderer(size: CGSize(width: size, height: size)).image { _ in
+            let center = CGPoint(x: size / 2, y: size / 2)
+            func circle(radius: CGFloat, offsetY: CGFloat = 0) -> UIBezierPath {
+                UIBezierPath(ovalIn: CGRect(x: center.x - radius, y: center.y - radius + offsetY,
+                                            width: radius * 2, height: radius * 2))
+            }
+            color.withAlphaComponent(0.2).setFill()
+            circle(radius: size / 2).fill()
+            UIColor.black.withAlphaComponent(0.2).setFill()
+            circle(radius: 10, offsetY: 1).fill()
+            UIColor.white.setFill()
+            circle(radius: 10).fill()
+            color.setFill()
+            circle(radius: 4).fill()
+        }
+    }
+
+    private static func pinIcon(color: UIColor, size: CGSize) -> UIImage {
+        UIGraphicsImageRenderer(size: size).image { _ in
+            let radius = size.width / 2
+            color.setFill()
+            let tail = UIBezierPath()
+            tail.move(to: CGPoint(x: 0, y: radius))
+            tail.addLine(to: CGPoint(x: radius, y: size.height))
+            tail.addLine(to: CGPoint(x: size.width, y: radius))
+            tail.close()
+            tail.fill()
+            UIBezierPath(ovalIn: CGRect(x: 0, y: 0, width: size.width, height: size.width)).fill()
+            UIColor.white.setFill()
+            let inner = radius / 1.25
+            UIBezierPath(ovalIn: CGRect(x: radius - inner / 2, y: radius - inner / 2, width: inner, height: inner)).fill()
+        }
+    }
+}
+
+/// Forwards the end of a marker drag with the marker's final position.
+private final class MarkerDragHandler: NSObject, YMKMapObjectDragListener {
+    private let onDragEnd: (MarkerId, YMKPoint) -> Void
+    private var lastPoints: [ObjectIdentifier: YMKPoint] = [:]
+
+    init(onDragEnd: @escaping (MarkerId, YMKPoint) -> Void) {
+        self.onDragEnd = onDragEnd
+    }
+
+    func onMapObjectDragStart(with mapObject: YMKMapObject) {}
+
+    func onMapObjectDrag(with mapObject: YMKMapObject, point: YMKPoint) {
+        lastPoints[ObjectIdentifier(mapObject)] = point
+    }
+
+    func onMapObjectDragEnd(with mapObject: YMKMapObject) {
+        guard let markerId = mapObject.userData as? MarkerId else { return }
+        let key = ObjectIdentifier(mapObject)
+        let point = (mapObject as? YMKPlacemarkMapObject)?.geometry ?? lastPoints[key]
+        lastPoints[key] = nil
+        if let point = point { onDragEnd(markerId, point) }
+    }
+}

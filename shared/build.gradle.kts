@@ -67,6 +67,7 @@ kotlin {
         androidMain.dependencies {
             implementation(libs.koin.android)
             implementation(libs.play.services.location)
+            implementation(libs.yandex.mapkit)
             implementation(libs.androidx.activity.compose)
         }
         commonMain.dependencies {

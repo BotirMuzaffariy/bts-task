@@ -1,0 +1,7 @@
+platform :ios, '15.0'
+
+target 'iosApp' do
+  # The full SDK is required: the lite one has no search or routing. Keep the version equal to the
+  # Android dependency (gradle/libs.versions.toml, `yandex-mapkit`).
+  pod 'YandexMapsMobile', '4.45.0-full'
+end

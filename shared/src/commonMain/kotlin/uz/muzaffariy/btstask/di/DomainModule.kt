@@ -4,6 +4,7 @@ import org.koin.dsl.module
 import uz.muzaffariy.btstask.domain.service.OrderNumberGenerator
 import uz.muzaffariy.btstask.domain.service.RandomOrderNumberGenerator
 import uz.muzaffariy.btstask.domain.usecase.CreateOrderUseCase
+import uz.muzaffariy.btstask.domain.usecase.TrackRouteToDestinationUseCase
 import kotlin.random.Random
 import kotlin.time.Clock
 
@@ -13,4 +14,5 @@ internal val domainModule =
         single<Clock> { Clock.System }
         single<OrderNumberGenerator> { RandomOrderNumberGenerator(Random.Default) }
         factory { CreateOrderUseCase(get(), get(), get()) }
+        factory { TrackRouteToDestinationUseCase(get()) }
     }

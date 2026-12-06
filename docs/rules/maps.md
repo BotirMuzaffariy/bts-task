@@ -77,3 +77,15 @@ requests are cancelled by `mapLatest`/`flatMapLatest`. The user marker itself up
 ## Implementation log
 
 _Append entries as work lands._
+- 2026-12-06 — MapKit `4.45.0-full` on both platforms (Android Maven, iOS pod). Android: `YandexMapKitInitializer`
+  (key from `BuildConfig`), `YandexMap` actual (`AndroidView { MapView }`, lifecycle-driven start/stop,
+  `MapStateRenderer` diffs `MapState` into placemarks/polylines), `YandexGeocoder`, `YandexRouteProvider`
+  (sessions retained and cancelled with the coroutine). iOS: callback bridges in `iosMain/bridge/`, Kotlin
+  adapters `IosGeocoder` / `IosRouteProvider`, Swift `YandexGeocodingBridge`, `YandexRoutingBridge`,
+  `YandexMapViewFactory`; bridges are passed to `KoinInitializer.start(...)` from Swift. Common `MapState`
+  (markers, polylines, one-shot `MapCameraRequest` applied once per id). Gotchas in 4.45: drag listeners are
+  set as `WeakReference` (keep the listener in a field), `cameraPosition(geometry, focusRect, azimuth, tilt)`,
+  `RequestPoint` has five arguments.
+  iOS 4.45 API: `YMKSearchFactory.instance()` / `YMKDirectionsFactory.instance()` (not `sharedInstance()`),
+  `setDragListenerWith(_:)` (weak — keep the listener in a property; pass `nil` to remove),
+  `cameraPosition(with:focus:azimuth:tilt:)`, `YMKRequestPoint(..., indoorLevelId:)`.
