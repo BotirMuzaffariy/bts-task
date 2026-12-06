@@ -6,7 +6,7 @@
 
 - **Android**: `com.yandex.android:maps.mobile:<version>-full` in `androidMain` of `shared`.
   `MapKitFactory.setApiKey(BuildConfig.YANDEX_MAPKIT_API_KEY)` + `MapKitFactory.initialize(context)` in
-  `BtsApplication.onCreate()` (key read from `local.properties`, see [secrets.md](secrets.md)).
+  `BtsApplication.onCreate()` (key read from `local.properties`, see the API key section of the [README](../../README.md)).
 - **iOS**: CocoaPods, `pod 'YandexMapsMobile', '<version>-full'` in `iosApp/Podfile`.
   `YMKMapKit.setApiKey(...)` + `YMKMapKit.sharedInstance()` in the SwiftUI `App` init (key from
   `Info.plist` ← `Secrets.xcconfig`). Open `iosApp.xcworkspace` after `pod install`.

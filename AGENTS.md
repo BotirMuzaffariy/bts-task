@@ -29,8 +29,6 @@ was built and how. Read the file of an area before touching it; append to its lo
 | [presentation.md](docs/rules/presentation.md) | Navigation, design system, UI states, strings |
 | [testing.md](docs/rules/testing.md) | Test strategy, fakes, commands |
 | [code-style.md](docs/rules/code-style.md) | Naming (incl. model naming), KDoc, ktlint/detekt |
-| [secrets.md](docs/rules/secrets.md) | Yandex API key handling |
-| [ci.md](docs/rules/ci.md) | GitHub Actions design |
 
 The designs in these files were agreed with the project owner. Do not change them on your own; if one
 seems wrong, raise it with the owner.
@@ -76,7 +74,7 @@ Package root: `uz.muzaffariy.btstask`. Full tree: [`architecture.md`](docs/rules
    UI `Ui<Name>M` (`UiOrderM`, lives only in presentation). See [`code-style.md`](docs/rules/code-style.md).
 5. **Use cases only where there is a business rule** (e.g. `CreateOrderUseCase`). Simple reads call the repository directly.
 6. **No secrets in the repo.** The Yandex API key comes from `local.properties` (Android) and a git-ignored
-   `Secrets.xcconfig` (iOS). See [`secrets.md`](docs/rules/secrets.md).
+   `Secrets.xcconfig` (iOS). See the API key section of [`README.md`](README.md).
 7. **Lifecycle safety:** maps, location updates and Yandex sessions start/stop with the lifecycle; no leaks.
 8. **Every UI state is explicit:** loading, error, empty, permission denied, GPS disabled.
 9. **Strings & KDoc:** UI strings are Uzbek (match the design), kept in resources.
