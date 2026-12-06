@@ -49,3 +49,7 @@ _Append entries as work lands._
   `FakeOrderDao`; checks that the repository, use case, clock and number generator resolve and that scopes
   are right (repository singleton, use case factory). The platform module (real Room builder) is not covered
   by unit tests. 54 JVM tests in total.
+- 2026-12-06 — `DistanceFormatterTest` (8), `OrderListUiMapperTest` (4), `OrderListViewModelTest` (13:
+  loading/content/empty, debounce at 299/300 ms, immediate clear, nothing found, error + retry, search
+  open/close, navigation event). `FakeOrderRepository` gained per-query flows, recorded queries and a
+  failure switch. 79 JVM tests in total.

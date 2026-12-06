@@ -66,3 +66,5 @@ _Append entries as work lands._
 - 2026-12-05 — Build setup: Room 2.8.5 + `androidx.room` Gradle plugin (schemas in `shared/schemas/`),
   KSP 2.3.15 with `room-compiler` added to `kspAndroid`, `kspIosArm64`, `kspIosSimulatorArm64`,
   `sqlite-bundled` 2.7.1. No database code yet.
+- 2026-12-06 — Checked on the iOS simulator against the real database file: orders newest first, partial
+  number search, `\`-escaped `_` matches literally, a duplicate number insert is ignored (0 rows changed).

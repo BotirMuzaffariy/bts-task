@@ -1,7 +1,9 @@
 package uz.muzaffariy.btstask.fake
 
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.flow
 import uz.muzaffariy.btstask.domain.model.DomainNewOrderM
 import uz.muzaffariy.btstask.domain.model.DomainOrderM
 import uz.muzaffariy.btstask.domain.repository.InsertOrderResult
@@ -14,7 +16,30 @@ class FakeOrderRepository(
 ) : OrderRepository {
     val insertedOrders = mutableListOf<DomainNewOrderM>()
 
-    override fun observeOrders(numberQuery: String): Flow<List<DomainOrderM>> = emptyFlow()
+    private val ordersByQuery = mutableMapOf<String, MutableStateFlow<List<DomainOrderM>>>()
+
+    /** Queries passed to [observeOrders], in call order. */
+    val observedQueries = mutableListOf<String>()
+
+    /** When set, every [observeOrders] flow throws this on collection. */
+    var observeFailure: Throwable? = null
+
+    /** Sets (and emits) the orders returned for [query]; unconfigured queries return an empty flow. */
+    fun setOrders(
+        orders: List<DomainOrderM>,
+        query: String = "",
+    ) {
+        ordersByQuery.getOrPut(query) { MutableStateFlow(orders) }.value = orders
+    }
+
+    override fun observeOrders(numberQuery: String): Flow<List<DomainOrderM>> {
+        observedQueries += numberQuery
+        val failure = observeFailure
+        return when {
+            failure != null -> flow { throw failure }
+            else -> ordersByQuery[numberQuery] ?: emptyFlow()
+        }
+    }
 
     override fun observeOrder(orderId: Long): Flow<DomainOrderM?> = emptyFlow()
 

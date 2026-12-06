@@ -56,3 +56,12 @@ _Append entries as work lands._
   `composeResources/values/strings.xml`; the generated `Res` class is internal, package
   `uz.muzaffariy.btstask.resources`. Tab icons are vector drawables in `composeResources/drawable/`
   (no material-icons dependency).
+- 2026-12-05 — Order list screen (`feature/orderlist/`): `OrderListContract` (query, search open, loading,
+  error, orders; derived `isEmptyList` / `isNothingFound`), `OrderListViewModel` (query derived from state →
+  debounce 300 ms, 0 ms when cleared → `flatMapLatest` repository → `OrderListUiMapper`; error → retry
+  relaunches the pipeline), `OrderListRoute` / `OrderListScreen` with `OrderListTopBar` (title ↔ search
+  field) and `OrderCard`. Shared: `UiAddressM`, `DomainAddressM.toUi()`, `formatDistance` (`850 M`,
+  `2.4 KM`, `20 KM`), `BtsAddressBlock` (pickup/dropoff icons joined by a line; reused by order details).
+  Bottom bar uses outline icons without the indicator pill, as in the mockup. Gotcha: CMP's common
+  `BackHandler` does not resolve for the Android target in CMP 1.13, so system back does not close the
+  search field (the "×" button does).

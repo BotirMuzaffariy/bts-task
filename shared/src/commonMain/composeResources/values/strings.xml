@@ -6,4 +6,11 @@
     <string name="order_list_title">Buyurtmalar</string>
     <string name="create_order_title">Yangi buyurtma yaratish</string>
     <string name="order_details_title">Buyurtma</string>
+    <string name="order_list_search_placeholder">Buyurtma raqami</string>
+    <string name="order_list_search_open">Qidirish</string>
+    <string name="order_list_search_close">Qidiruvni yopish</string>
+    <string name="order_list_error_title">Buyurtmalarni yuklab bo'lmadi</string>
+    <string name="order_list_empty_title">Hali buyurtmalar yo'q</string>
+    <string name="order_list_empty_message">Yangi buyurtma tabida buyurtma yarating</string>
+    <string name="order_list_nothing_found">Topilmadi</string>
 </resources>

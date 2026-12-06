@@ -14,10 +14,10 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
+import uz.muzaffariy.btstask.presentation.feature.orderlist.OrderListRoute
 import uz.muzaffariy.btstask.resources.Res
 import uz.muzaffariy.btstask.resources.create_order_title
 import uz.muzaffariy.btstask.resources.order_details_title
-import uz.muzaffariy.btstask.resources.order_list_title
 
 /** Switches tabs without stacking them and restores each tab's saved state. */
 internal fun NavController.navigateToTopLevel(tab: TopLevelDestination) {
@@ -38,7 +38,9 @@ internal fun AppNavHost(
         startDestination = OrderListDestination,
         modifier = modifier,
     ) {
-        composable<OrderListDestination> { PlaceholderScreen(Res.string.order_list_title) }
+        composable<OrderListDestination> {
+            OrderListRoute(onOpenOrder = { navController.navigate(OrderDetailsDestination(it)) })
+        }
         composable<CreateOrderDestination> { PlaceholderScreen(Res.string.create_order_title) }
         composable<OrderDetailsDestination> { PlaceholderScreen(Res.string.order_details_title) }
     }
