@@ -1,4 +1,4 @@
-package uz.muzaffariy.btstask.core.mvi
+package uz.muzaffariy.btstask.core.base
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope

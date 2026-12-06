@@ -23,7 +23,7 @@ Rules:
    (navigate, open settings) are **events**.
 5. ViewModels contain no mapping code — they call `XxxUiMapper`.
 
-## Base types (`core/mvi/`)
+## Base types (`core/base/`)
 
 ```kotlin
 interface BaseState
@@ -87,6 +87,6 @@ follows: contract → ViewModel `when` (compiler forces it) → UI.
 
 _Append entries as work lands._
 
-- 2026-12-05 — `core/mvi/`: `BaseState`/`BaseIntent`/`BaseEvent` markers (`MviContract.kt`),
+- 2026-12-05 — `core/base/`: `BaseState`/`BaseIntent`/`BaseEvent` markers (`BaseContract.kt`),
   `BaseViewModel` (StateFlow state, buffered `Channel` events, `updateState` via `MutableStateFlow.update`),
   `CollectEvents` composable (`repeatOnLifecycle(STARTED)` + `rememberUpdatedState`).

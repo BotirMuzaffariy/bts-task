@@ -65,7 +65,7 @@ Kotlin adapters (`IosGeocoder`, `IosRouteProvider`) wrap them with `suspendCance
 shared/src/commonMain/kotlin/uz/muzaffariy/btstask/
 ├── App.kt                          # theme + navigation host
 ├── core/
-│   └── mvi/                        # BaseViewModel, BaseState, BaseIntent, BaseEvent, CollectEvents
+│   └── base/                       # BaseViewModel, BaseState, BaseIntent, BaseEvent, CollectEvents
 ├── domain/
 │   ├── model/                      # DomainOrderM, DomainOrderNumberM, DomainAddressM, DomainGeoPointM, DomainRouteM
 │   ├── repository/                 # OrderRepository

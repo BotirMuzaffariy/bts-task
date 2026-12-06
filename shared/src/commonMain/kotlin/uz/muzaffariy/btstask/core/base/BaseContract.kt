@@ -1,4 +1,4 @@
-package uz.muzaffariy.btstask.core.mvi
+package uz.muzaffariy.btstask.core.base
 
 /** Marker for the complete, immutable state of a screen. */
 interface BaseState

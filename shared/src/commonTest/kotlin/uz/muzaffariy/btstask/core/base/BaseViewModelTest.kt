@@ -1,4 +1,4 @@
-package uz.muzaffariy.btstask.core.mvi
+package uz.muzaffariy.btstask.core.base
 
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
