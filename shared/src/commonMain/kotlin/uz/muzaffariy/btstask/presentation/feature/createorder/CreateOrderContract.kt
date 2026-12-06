@@ -13,6 +13,7 @@ import uz.muzaffariy.btstask.presentation.map.MapState
 import uz.muzaffariy.btstask.presentation.map.MarkerId
 import uz.muzaffariy.btstask.presentation.map.PolylineId
 import uz.muzaffariy.btstask.presentation.map.PolylineStyle
+import uz.muzaffariy.btstask.presentation.model.LocationAccess
 
 /** The two address fields of the form; each one is linked to a map marker. */
 internal enum class OrderPointField { Pickup, Dropoff }
@@ -27,14 +28,6 @@ internal enum class CreateOrderMessage {
     FillBothFields,
     RouteMissing,
     SaveFailed,
-}
-
-/** What the screen may do with the device location right now. */
-internal enum class LocationAccess {
-    Checking,
-    PermissionDenied,
-    LocationDisabled,
-    Available,
 }
 
 /**
@@ -58,7 +51,6 @@ internal data class CreateOrderState(
     val pickup: AddressFieldState = AddressFieldState(),
     val dropoff: AddressFieldState = AddressFieldState(),
     val route: DomainRouteM? = null,
-    val distanceText: String? = null,
     val isRouteLoading: Boolean = false,
     val routeMessage: CreateOrderMessage? = null,
     val camera: MapCameraRequest? = null,

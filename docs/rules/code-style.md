@@ -10,7 +10,7 @@
   |---|---|---|---|
   | Domain | `Domain<Name>M` | `DomainOrderM`, `DomainAddressM`, `DomainGeoPointM`, `DomainRouteM`, `DomainOrderNumberM` | `domain/model/` |
   | Data (Room) | `<Name>Entity` | `OrderEntity` | `data/local/` |
-  | UI | `Ui<Name>M` | `UiOrderM`, `UiAddressM`, `UiOrderDetailsM` | `presentation/model/` (shared) or `presentation/feature/<x>/model/` |
+  | UI | `Ui<Name>M` | `UiOrderM`, `UiAddressM` | `presentation/model/` (shared) or `presentation/feature/<x>/model/` |
 
   Applies to data-holding models only. Interfaces, services, enums of states, MVI contracts
   (`XxxState`/`XxxIntent`/`XxxEvent`) and map presentation types (`MapState`, `MapMarker`) keep their role names.

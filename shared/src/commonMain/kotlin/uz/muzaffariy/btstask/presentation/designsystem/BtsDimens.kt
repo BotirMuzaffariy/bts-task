@@ -11,5 +11,7 @@ internal object BtsDimens {
     val SmallProgressStroke = 2.dp
     val DividerWidth = 1.dp
     val PanelShadowElevation = 8.dp
+    val DragHandleWidth = 40.dp
+    val DragHandleHeight = 4.dp
     val NoElevation = 0.dp
 }

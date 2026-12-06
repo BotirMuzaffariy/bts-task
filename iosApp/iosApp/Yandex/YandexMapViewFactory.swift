@@ -34,10 +34,15 @@ final class YandexMapViewController: UIViewController, MapViewHandle {
         self?.dragListener.onMarkerDragEnd(markerId: markerId, latitude: point.latitude, longitude: point.longitude)
     }
 
-    // Location marker from the mockup (light green halo, white disc, green dot), used for pickup and user.
+    // Location marker from the mockup (light green halo, white disc, green dot), used for pickup.
     private lazy var locationIcon = Self.locationIcon(color: UIColor(red: 0.298, green: 0.686, blue: 0.314, alpha: 1))
-    private var pickupIcon: UIImage { locationIcon }
-    private var userIcon: UIImage { locationIcon }
+    private lazy var plainLocationIcon = Self.locationIcon(
+        color: UIColor(red: 0.298, green: 0.686, blue: 0.314, alpha: 1), hasHalo: false)
+    private var pickupHaloStates: [MarkerId: Bool] = [:]
+    private func pickupIcon(hasHalo: Bool) -> UIImage { hasHalo ? locationIcon : plainLocationIcon }
+    // User marker: light blue halo, white ring, blue dot (#2979FF) so it differs from the pickup marker.
+    private lazy var userIcon = Self.locationIcon(
+        color: UIColor(red: 0.161, green: 0.475, blue: 1, alpha: 1), ringRadius: 9, dotRadius: 6)
     private lazy var dropoffIcon = Self.pinIcon(color: UIColor(red: 0.298, green: 0.686, blue: 0.314, alpha: 1), size: Self.pinSize)
 
     init(dragListener: MarkerDragListener) {
@@ -119,10 +124,15 @@ final class YandexMapViewController: UIViewController, MapViewHandle {
     private func renderMarkers(_ markers: [MapMarker]) {
         let wanted = Set(markers.map { $0.id })
         for id in placemarks.keys where !wanted.contains(id) {
+            pickupHaloStates.removeValue(forKey: id)
             if let placemark = placemarks.removeValue(forKey: id), placemark.isValid { objects.remove(with: placemark) }
         }
         for marker in markers {
             let placemark = placemarks[marker.id] ?? createPlacemark(for: marker.id)
+            if marker.id == .pickup && pickupHaloStates[marker.id] != marker.hasHalo {
+                pickupHaloStates[marker.id] = marker.hasHalo
+                placemark.setIconWith(pickupIcon(hasHalo: marker.hasHalo), style: YMKIconStyle())
+            }
             let point = YMKPoint(latitude: marker.point.latitude, longitude: marker.point.longitude)
             if placemark.geometry.latitude != point.latitude || placemark.geometry.longitude != point.longitude {
                 placemark.geometry = point
@@ -137,7 +147,7 @@ final class YandexMapViewController: UIViewController, MapViewHandle {
         let icon: UIImage
         switch id {
         case .pickup:
-            icon = pickupIcon
+            icon = pickupIcon(hasHalo: true)
             placemark.zIndex = 1
         case .dropoff:
             icon = dropoffIcon
@@ -173,7 +183,7 @@ final class YandexMapViewController: UIViewController, MapViewHandle {
         let polyline = objects.addPolyline(with: geometry)
         polyline.strokeWidth = Self.routeWidth
         if style == .secondary {
-            polyline.setStrokeColorWith(UIColor(red: 0.161, green: 0.475, blue: 1, alpha: 1))
+            polyline.setStrokeColorWith(UIColor(red: 0.557, green: 0.557, blue: 0.576, alpha: 1))
             polyline.dashLength = Self.secondaryDash
             polyline.gapLength = Self.secondaryGap
         } else {
@@ -241,7 +251,8 @@ final class YandexMapViewController: UIViewController, MapViewHandle {
 
     // MARK: Icons
 
-    private static func locationIcon(color: UIColor) -> UIImage {
+    private static func locationIcon(color: UIColor, ringRadius: CGFloat = 10, dotRadius: CGFloat = 4,
+                                     hasHalo: Bool = true) -> UIImage {
         let size: CGFloat = 44
         return UIGraphicsImageRenderer(size: CGSize(width: size, height: size)).image { _ in
             let center = CGPoint(x: size / 2, y: size / 2)
@@ -249,14 +260,16 @@ final class YandexMapViewController: UIViewController, MapViewHandle {
                 UIBezierPath(ovalIn: CGRect(x: center.x - radius, y: center.y - radius + offsetY,
                                             width: radius * 2, height: radius * 2))
             }
-            color.withAlphaComponent(0.2).setFill()
-            circle(radius: size / 2).fill()
+            if hasHalo {
+                color.withAlphaComponent(0.2).setFill()
+                circle(radius: size / 2).fill()
+            }
             UIColor.black.withAlphaComponent(0.2).setFill()
-            circle(radius: 10, offsetY: 1).fill()
+            circle(radius: ringRadius, offsetY: 1).fill()
             UIColor.white.setFill()
-            circle(radius: 10).fill()
+            circle(radius: ringRadius).fill()
             color.setFill()
-            circle(radius: 4).fill()
+            circle(radius: dotRadius).fill()
         }
     }
 

@@ -79,11 +79,11 @@ shared/src/commonMain/kotlin/uz/muzaffariy/btstask/
 │   ├── designsystem/               # theme, colors, typography, shared components, state views
 │   ├── map/                        # YandexMap (expect), MapState, MapMarker, MapPolyline
 │   ├── navigation/                 # routes, AppNavHost, bottom bar
-│   ├── model/                      # UI models shared by several screens: UiAddressM
+│   ├── model/                      # UI models shared by several screens: UiAddressM, UiOrderM, LocationAccess
+│   ├── mapper/                     # OrderUiMapper, address mapping, distance and order number text
 │   └── feature/
-│       ├── orderlist/              # OrderListContract, OrderListViewModel, OrderListUiMapper, OrderListRoute/Screen, components
-│       │   └── model/              # UiOrderM
-│       ├── orderdetails/           # … + model/UiOrderDetailsM
+│       ├── orderlist/              # OrderListContract, OrderListViewModel, OrderListRoute/Screen, components
+│       ├── orderdetails/           # OrderDetailsContract, OrderDetailsViewModel, OrderDetailsRoute/Screen, components
 │       └── createorder/
 └── di/                             # Koin modules (+ expect platformModule)
 

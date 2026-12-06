@@ -12,14 +12,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import org.jetbrains.compose.resources.stringResource
+import uz.muzaffariy.btstask.domain.model.DomainGeoPointM
 import uz.muzaffariy.btstask.presentation.designsystem.BtsSpacing
 import uz.muzaffariy.btstask.presentation.designsystem.BtsTheme
 import uz.muzaffariy.btstask.presentation.designsystem.component.BtsLoadingView
 import uz.muzaffariy.btstask.presentation.designsystem.component.BtsMessageView
 import uz.muzaffariy.btstask.presentation.feature.orderlist.component.OrderCard
 import uz.muzaffariy.btstask.presentation.feature.orderlist.component.OrderListTopBar
-import uz.muzaffariy.btstask.presentation.feature.orderlist.model.UiOrderM
 import uz.muzaffariy.btstask.presentation.model.UiAddressM
+import uz.muzaffariy.btstask.presentation.model.UiOrderM
 import uz.muzaffariy.btstask.resources.Res
 import uz.muzaffariy.btstask.resources.common_retry
 import uz.muzaffariy.btstask.resources.order_list_empty_message
@@ -86,21 +87,23 @@ private fun OrderListContent(
     }
 }
 
+private val previewPoint = DomainGeoPointM(41.31, 69.28)
+
 private val previewOrders =
     listOf(
         UiOrderM(
             id = 1,
-            numberText = "No. F15306",
-            distanceText = "20 KM",
-            pickup = UiAddressM("Amir Temur ko'chasi, 12", "Toshkent, Yunusobod"),
-            dropoff = UiAddressM("Navoiy ko'chasi, 5", "Toshkent, Mirzo Ulug'bek"),
+            number = "F15306",
+            distanceMeters = 20_000.0,
+            pickup = UiAddressM("Amir Temur ko'chasi, 12", "Toshkent, Yunusobod", previewPoint),
+            dropoff = UiAddressM("Navoiy ko'chasi, 5", "Toshkent, Mirzo Ulug'bek", previewPoint),
         ),
         UiOrderM(
             id = 2,
-            numberText = "No. F48210",
-            distanceText = "2.4 KM",
-            pickup = UiAddressM("Chilonzor, 7-kvartal", "Toshkent, Chilonzor"),
-            dropoff = UiAddressM("Bunyodkor shoh ko'chasi, 30", "Toshkent, Chilonzor"),
+            number = "F48210",
+            distanceMeters = 2_400.0,
+            pickup = UiAddressM("Chilonzor, 7-kvartal", "Toshkent, Chilonzor", previewPoint),
+            dropoff = UiAddressM("Bunyodkor shoh ko'chasi, 30", "Toshkent, Chilonzor", previewPoint),
         ),
     )
 

@@ -4,6 +4,7 @@ import uz.muzaffariy.btstask.domain.model.DomainGeoPointM
 import uz.muzaffariy.btstask.domain.model.DomainRouteM
 import uz.muzaffariy.btstask.presentation.map.MarkerId
 import uz.muzaffariy.btstask.presentation.map.PolylineId
+import uz.muzaffariy.btstask.presentation.model.LocationAccess
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse

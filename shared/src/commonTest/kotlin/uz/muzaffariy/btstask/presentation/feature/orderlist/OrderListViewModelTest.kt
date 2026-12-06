@@ -11,6 +11,8 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import uz.muzaffariy.btstask.fake.FakeOrderRepository
+import uz.muzaffariy.btstask.presentation.mapper.OrderUiMapper
+import uz.muzaffariy.btstask.presentation.mapper.domainOrder
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -32,7 +34,7 @@ class OrderListViewModelTest {
         Dispatchers.resetMain()
     }
 
-    private fun viewModel() = OrderListViewModel(repository, OrderListUiMapper())
+    private fun viewModel() = OrderListViewModel(repository, OrderUiMapper())
 
     @Test
     fun `initial state is loading`() =

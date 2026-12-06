@@ -98,3 +98,9 @@ _Append entries as work lands._
   the renderer while the composition (and the remembered renderer) stayed. Renderer disposal now has its own
   `DisposableEffect(renderer)`; the lifecycle effect only starts/stops the map. The bottom bar also ignores
   taps on the already selected tab.
+- 2026-12-06 — Order details live route works in two phases, like a courier: until the user is within 30 m
+  of the pickup (`PICKUP_REACHED_DISTANCE_METERS`), the green line is the order route A→B and a grey dashed
+  line shows user→pickup; once reached (latched for the screen's life), the grey line disappears and the green
+  line becomes the live user→dropoff route (A→B is shown until the first one arrives). One tracking job switches
+  the destination with `flatMapLatest` on `isPickupReached`. Pickup marker has no halo on order details
+  (`MapMarker.hasHalo`); create order keeps it.

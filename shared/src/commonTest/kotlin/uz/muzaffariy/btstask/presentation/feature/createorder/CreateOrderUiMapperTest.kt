@@ -2,7 +2,6 @@ package uz.muzaffariy.btstask.presentation.feature.createorder
 
 import uz.muzaffariy.btstask.domain.model.DomainAddressM
 import uz.muzaffariy.btstask.domain.model.DomainGeoPointM
-import uz.muzaffariy.btstask.domain.model.DomainRouteM
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -26,10 +25,5 @@ class CreateOrderUiMapperTest {
     @Test
     fun `field with blank text has no address`() {
         assertNull(mapper.toDomainAddress(AddressFieldState(text = "   ", point = point)))
-    }
-
-    @Test
-    fun `route distance is formatted for display`() {
-        assertEquals("1.2 KM", mapper.mapDistance(DomainRouteM(listOf(point), distanceMeters = 1_234.5)))
     }
 }

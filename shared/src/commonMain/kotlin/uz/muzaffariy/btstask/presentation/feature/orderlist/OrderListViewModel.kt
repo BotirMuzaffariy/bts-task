@@ -13,12 +13,13 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import uz.muzaffariy.btstask.core.base.BaseViewModel
 import uz.muzaffariy.btstask.domain.repository.OrderRepository
+import uz.muzaffariy.btstask.presentation.mapper.OrderUiMapper
 
 private const val SEARCH_DEBOUNCE_MILLIS = 300L
 
 internal class OrderListViewModel(
     private val orderRepository: OrderRepository,
-    private val uiMapper: OrderListUiMapper,
+    private val uiMapper: OrderUiMapper,
 ) : BaseViewModel<OrderListState, OrderListIntent, OrderListEvent>(OrderListState()) {
     private var observeOrdersJob: Job? = null
 

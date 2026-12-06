@@ -56,3 +56,9 @@ _Append entries as work lands._
 - 2026-12-06 — Create order: `CreateOrderViewModelTest` (27), `CreateOrderContractTest` (5),
   `CreateOrderUiMapperTest` (5); new fakes `FakeLocationTracker`, `FakeLocationAvailability`, `FakeGeocoder`.
   115 JVM tests in total.
+- 2026-12-06 — Order details: `OrderDetailsViewModelTest` (24), `OrderDetailsContractTest` (8),
+  `OrderDetailsUiMapperTest` (3). `FakeOrderRepository.setOrder`, `FakeLocationTracker.activeCollectorCount`
+  (checks the location provider is released on stop).
+- 2026-12-06 — Two-phase live route: 3 contract tests (polylines per phase) and 5 ViewModel tests (pickup first,
+  switch within 30 m, route cleared on switch, latch, no switch at ~33 m). `FakeRouteProvider` records
+  destinations.

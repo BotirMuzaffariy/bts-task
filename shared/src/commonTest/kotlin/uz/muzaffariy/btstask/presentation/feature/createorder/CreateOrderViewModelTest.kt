@@ -25,6 +25,7 @@ import uz.muzaffariy.btstask.fake.FakeOrderNumberGenerator
 import uz.muzaffariy.btstask.fake.FakeOrderRepository
 import uz.muzaffariy.btstask.fake.FakeRouteProvider
 import uz.muzaffariy.btstask.presentation.map.MarkerId
+import uz.muzaffariy.btstask.presentation.model.LocationAccess
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -333,14 +334,13 @@ class CreateOrderViewModelTest {
         }
 
     @Test
-    fun `both points build a route with distance text`() =
+    fun `both points build a route`() =
         runTest {
             val viewModel = viewModel()
 
             fillBothPoints(viewModel)
 
             assertEquals(route, viewModel.state.value.route)
-            assertEquals("1.2 KM", viewModel.state.value.distanceText)
             assertFalse(viewModel.state.value.isRouteLoading)
         }
 

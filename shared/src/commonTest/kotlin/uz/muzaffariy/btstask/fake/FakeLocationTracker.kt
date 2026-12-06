@@ -4,6 +4,8 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.onCompletion
+import kotlinx.coroutines.flow.onStart
 import uz.muzaffariy.btstask.domain.model.DomainGeoPointM
 import uz.muzaffariy.btstask.domain.service.LocationTracker
 
@@ -18,6 +20,10 @@ class FakeLocationTracker : LocationTracker {
     var observeCallCount = 0
         private set
 
+    /** Number of collectors currently subscribed; 0 means the location provider is released. */
+    var activeCollectorCount = 0
+        private set
+
     fun emit(point: DomainGeoPointM) {
         locations.tryEmit(point)
     }
@@ -26,6 +32,6 @@ class FakeLocationTracker : LocationTracker {
         flow {
             observeCallCount++
             failure?.let { throw it }
-            emitAll(locations)
+            emitAll(locations.onStart { activeCollectorCount++ }.onCompletion { activeCollectorCount-- })
         }
 }

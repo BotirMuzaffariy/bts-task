@@ -73,14 +73,21 @@ follows: contract → ViewModel `when` (compiler forces it) → UI.
 | Intent cases | past-tense user actions or reports: `SearchQueryChanged`, `OrderClicked`, `PermissionResultReceived` |
 | Event cases | imperative commands: `NavigateToOrderDetails`, `OpenAppSettings`, `RequestLocationPermission` |
 | ViewModel | `OrderListViewModel` |
-| UI model / mapper | `UiOrderM`, `OrderListUiMapper` (see [code-style.md](code-style.md) for model naming) |
+| UI model / mapper | `UiOrderM`, `OrderUiMapper` (see [code-style.md](code-style.md) for model naming) |
 
 ## UI models
 
 - Live only in presentation: `presentation/model/` when used by several screens (e.g. `UiAddressM`),
-  otherwise `presentation/feature/<feature>/model/` (e.g. `UiOrderM`, `UiOrderDetailsM`).
-- Hold display-ready values only (`distanceText = "20 KM"`, `numberText = "No. F15306"`, address lines);
-  no business logic, no Room/Yandex types. Immutable `data class`.
+  otherwise `presentation/feature/<feature>/model/` (e.g. a model only one screen uses).
+- One model per concept: screens that show the same object share its model and mapper (`UiOrderM` +
+  `OrderUiMapper` serve both the list and the details screen) instead of near-identical copies.
+- Hold the values the screen needs (`number`, `distanceMeters`, address title/subtitle and `point`), so
+  everything that belongs to one object stays in that model instead of separate state fields.
+- Display text is a `@Composable` getter on the model that reads string resources
+  (`val numberText: String @Composable get() = orderNumberText(number)`). No UI text is hard-coded: labels,
+  prefixes and units (`No. %1$s`, `%1$s KM`) live in `strings.xml`. Pure rounding logic stays testable outside
+  Compose (`formatDistance` returns the amount and the unit).
+- No business logic, no Room/Yandex types. Immutable `data class`.
 - Produced by `XxxUiMapper` from domain models (`DomainXxxM`); domain and data never reference them.
 
 ## Implementation log

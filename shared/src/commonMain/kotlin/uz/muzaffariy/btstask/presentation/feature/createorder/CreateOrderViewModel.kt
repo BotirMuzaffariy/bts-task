@@ -19,6 +19,7 @@ import uz.muzaffariy.btstask.domain.usecase.CreateOrderResult
 import uz.muzaffariy.btstask.domain.usecase.CreateOrderUseCase
 import uz.muzaffariy.btstask.presentation.map.MapCameraRequest
 import uz.muzaffariy.btstask.presentation.map.MarkerId
+import uz.muzaffariy.btstask.presentation.model.LocationAccess
 
 private const val ADDRESS_DEBOUNCE_MILLIS = 600L
 private const val FIRST_FIX_TIMEOUT_MILLIS = 15_000L
@@ -195,10 +196,10 @@ internal class CreateOrderViewModel(
         val from = currentState.pickup.point
         val to = currentState.dropoff.point
         if (from == null || to == null) {
-            updateState { copy(route = null, distanceText = null, isRouteLoading = false, routeMessage = null) }
+            updateState { copy(route = null, isRouteLoading = false, routeMessage = null) }
             return
         }
-        updateState { copy(route = null, distanceText = null, isRouteLoading = true, routeMessage = null) }
+        updateState { copy(route = null, isRouteLoading = true, routeMessage = null) }
         routeJob =
             viewModelScope.launch {
                 try {
@@ -209,7 +210,6 @@ internal class CreateOrderViewModel(
                         updateState {
                             copy(
                                 route = route,
-                                distanceText = uiMapper.mapDistance(route),
                                 isRouteLoading = false,
                                 camera = nextCamera(listOf(from, to)),
                             )

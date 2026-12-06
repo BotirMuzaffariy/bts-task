@@ -1,4 +1,4 @@
-package uz.muzaffariy.btstask.presentation.feature.orderlist
+package uz.muzaffariy.btstask.presentation.mapper
 
 import uz.muzaffariy.btstask.domain.model.DomainAddressM
 import uz.muzaffariy.btstask.domain.model.DomainGeoPointM
@@ -22,25 +22,23 @@ internal fun domainOrder(
     createdAt = Instant.fromEpochSeconds(id),
 )
 
-class OrderListUiMapperTest {
-    private val mapper = OrderListUiMapper()
+class OrderUiMapperTest {
+    private val mapper = OrderUiMapper()
 
     @Test
-    fun `number text is prefixed with No dot`() {
-        assertEquals("No. F15306", mapper.map(domainOrder()).numberText)
+    fun `number and distance are mapped`() {
+        val ui = mapper.map(domainOrder(distanceMeters = 2400.0))
+
+        assertEquals("F15306", ui.number)
+        assertEquals(2400.0, ui.distanceMeters)
     }
 
     @Test
-    fun `distance text is formatted`() {
-        assertEquals("2.4 KM", mapper.map(domainOrder(distanceMeters = 2400.0)).distanceText)
-    }
-
-    @Test
-    fun `addresses are mapped without coordinates`() {
+    fun `addresses are mapped with their points`() {
         val ui = mapper.map(domainOrder())
 
-        assertEquals(UiAddressM("Pickup street 1", "Toshkent"), ui.pickup)
-        assertEquals(UiAddressM("Dropoff street 2", "Samarqand"), ui.dropoff)
+        assertEquals(UiAddressM("Pickup street 1", "Toshkent", DomainGeoPointM(41.0, 69.0)), ui.pickup)
+        assertEquals(UiAddressM("Dropoff street 2", "Samarqand", DomainGeoPointM(39.6, 66.9)), ui.dropoff)
     }
 
     @Test

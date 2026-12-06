@@ -10,6 +10,7 @@ class FakeRouteProvider : RouteProvider {
     var onBuildRoute: suspend (DomainGeoPointM, DomainGeoPointM) -> DomainRouteM? = { _, _ -> null }
 
     val requestedOrigins = mutableListOf<DomainGeoPointM>()
+    val requestedDestinations = mutableListOf<DomainGeoPointM>()
     var cancelledCallCount = 0
         private set
 
@@ -18,6 +19,7 @@ class FakeRouteProvider : RouteProvider {
         to: DomainGeoPointM,
     ): DomainRouteM? {
         requestedOrigins += from
+        requestedDestinations += to
         try {
             return onBuildRoute(from, to)
         } catch (cancellation: CancellationException) {

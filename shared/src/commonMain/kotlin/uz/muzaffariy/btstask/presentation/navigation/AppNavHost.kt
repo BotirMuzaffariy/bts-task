@@ -2,24 +2,19 @@ package uz.muzaffariy.btstask.presentation.navigation
 
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.navigation.NavController
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
-import org.jetbrains.compose.resources.StringResource
-import org.jetbrains.compose.resources.stringResource
+import androidx.navigation.toRoute
+import org.koin.compose.viewmodel.koinViewModel
+import org.koin.core.parameter.parametersOf
 import uz.muzaffariy.btstask.presentation.feature.createorder.CreateOrderRoute
+import uz.muzaffariy.btstask.presentation.feature.orderdetails.OrderDetailsRoute
 import uz.muzaffariy.btstask.presentation.feature.orderlist.OrderListRoute
-import uz.muzaffariy.btstask.resources.Res
-import uz.muzaffariy.btstask.resources.order_details_title
 
 /** Switches tabs without stacking them and restores each tab's saved state. */
 internal fun NavController.navigateToTopLevel(tab: TopLevelDestination) {
@@ -52,14 +47,12 @@ internal fun AppNavHost(
         composable<CreateOrderDestination> {
             CreateOrderRoute(onNavigateToOrderList = { navController.navigateToTopLevel(TopLevelDestination.HOME) })
         }
-        composable<OrderDetailsDestination> { PlaceholderScreen(Res.string.order_details_title) }
-    }
-}
-
-// Placeholder: replaced by the real screens in later stages.
-@Composable
-private fun PlaceholderScreen(title: StringResource) {
-    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        Text(text = stringResource(title), style = MaterialTheme.typography.titleLarge)
+        composable<OrderDetailsDestination> { backStackEntry ->
+            val orderId = backStackEntry.toRoute<OrderDetailsDestination>().orderId
+            OrderDetailsRoute(
+                onNavigateBack = { navController.popBackStack() },
+                viewModel = koinViewModel { parametersOf(orderId) },
+            )
+        }
     }
 }

@@ -3,7 +3,7 @@ package uz.muzaffariy.btstask.presentation.feature.orderlist
 import uz.muzaffariy.btstask.core.base.BaseEvent
 import uz.muzaffariy.btstask.core.base.BaseIntent
 import uz.muzaffariy.btstask.core.base.BaseState
-import uz.muzaffariy.btstask.presentation.feature.orderlist.model.UiOrderM
+import uz.muzaffariy.btstask.presentation.model.UiOrderM
 
 internal data class OrderListState(
     val query: String = "",

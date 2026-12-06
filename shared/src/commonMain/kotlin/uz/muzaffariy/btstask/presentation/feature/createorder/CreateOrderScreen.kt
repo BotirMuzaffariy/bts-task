@@ -32,6 +32,7 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.tooling.preview.Preview
 import org.jetbrains.compose.resources.stringResource
+import uz.muzaffariy.btstask.domain.model.DomainRouteM
 import uz.muzaffariy.btstask.presentation.designsystem.BtsCorners
 import uz.muzaffariy.btstask.presentation.designsystem.BtsDimens
 import uz.muzaffariy.btstask.presentation.designsystem.BtsSpacing
@@ -42,6 +43,8 @@ import uz.muzaffariy.btstask.presentation.feature.createorder.component.AddressF
 import uz.muzaffariy.btstask.presentation.feature.createorder.component.CreateOrderTopBar
 import uz.muzaffariy.btstask.presentation.map.MapState
 import uz.muzaffariy.btstask.presentation.map.YandexMap
+import uz.muzaffariy.btstask.presentation.mapper.distanceText
+import uz.muzaffariy.btstask.presentation.model.LocationAccess
 import uz.muzaffariy.btstask.resources.Res
 import uz.muzaffariy.btstask.resources.common_retry
 import uz.muzaffariy.btstask.resources.create_order_confirm
@@ -182,7 +185,7 @@ private fun RouteInfo(
                 )
                 TextButton(onClick = onRetry) { Text(stringResource(Res.string.common_retry)) }
             }
-            state.distanceText != null -> {
+            state.route != null -> {
                 Text(
                     text = stringResource(Res.string.create_order_distance_label),
                     style = MaterialTheme.typography.bodyMedium,
@@ -190,7 +193,7 @@ private fun RouteInfo(
                     modifier = Modifier.weight(1f),
                 )
                 Text(
-                    text = state.distanceText,
+                    text = distanceText(state.route.distanceMeters),
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onBackground,
                 )
@@ -208,7 +211,7 @@ private fun CreateOrderScreenPreview() {
                 CreateOrderState(
                     locationAccess = LocationAccess.Available,
                     pickup = AddressFieldState(text = "Amir Temur ko'chasi, 12"),
-                    distanceText = "2.4 KM",
+                    route = DomainRouteM(emptyList(), distanceMeters = 2_400.0),
                 ),
             snackbarHostState = SnackbarHostState(),
             onIntent = {},

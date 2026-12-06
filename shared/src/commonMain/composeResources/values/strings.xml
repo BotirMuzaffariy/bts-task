@@ -6,6 +6,13 @@
     <string name="order_list_title">Buyurtmalar</string>
     <string name="create_order_title">Yangi buyurtma yaratish</string>
     <string name="order_details_title">Buyurtma</string>
+    <string name="order_number">No. %1$s</string>
+    <string name="distance_meters">%1$s M</string>
+    <string name="distance_kilometers">%1$s KM</string>
+    <string name="order_details_title_with_number">Buyurtma %1$s</string>
+    <string name="order_details_not_found">Buyurtma topilmadi</string>
+    <string name="order_details_route_not_found">Marshrut topilmadi</string>
+    <string name="order_details_route_failed">Marshrutni qurishda xatolik</string>
     <string name="order_list_search_placeholder">Buyurtma raqami</string>
     <string name="order_list_search_open">Qidirish</string>
     <string name="order_list_search_close">Qidiruvni yopish</string>

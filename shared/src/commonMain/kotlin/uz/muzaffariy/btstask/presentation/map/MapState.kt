@@ -18,9 +18,11 @@ data class MapMarker(
     val id: MarkerId,
     val point: DomainGeoPointM,
     val isDraggable: Boolean = false,
+    /** Whether the pickup location marker is drawn with its light green halo; other markers ignore it. */
+    val hasHalo: Boolean = true,
 )
 
-enum class PolylineId { Route, UserToDropoff }
+enum class PolylineId { Route, LiveRoute }
 
 /** [Primary] is the green order route, [Secondary] the lighter dashed live route from the user. */
 enum class PolylineStyle { Primary, Secondary }

@@ -72,3 +72,17 @@ _Append entries as work lands._
   points → route (previous request cancelled) with distance; confirm → `CreateOrderUseCase`, success returns to
   the list tab and resets the form. Dropoff has no marker until an address is entered. Permission denied /
   GPS off cover only the map area, the form stays usable.
+- 2026-12-06 — Order details (`feature/orderdetails/`): `OrderDetailsViewModel` gets `orderId` as a Koin
+  parameter (`toRoute<OrderDetailsDestination>()` in the nav host). Order observed from the DB (not found
+  state); A→B road route built once (retry on failure); camera fits A and B once. Live tracking is one job
+  started on `ScreenStarted` (permission granted + GPS on) and cancelled on `ScreenStopped`: the shared
+  location flow moves the user marker on every fix and feeds `TrackRouteToDestinationUseCase` (user→B,
+  Secondary polyline, rebuilt after ≥ 50 m). Permission/GPS problems are a compact banner over the map, the
+  order info stays visible. User marker is blue (pickup uses the green location marker). `LocationAccess`
+  moved to `presentation/model/` (shared by both map screens).
+- 2026-12-06 — UI models hold values with display getters: `UiAddressM` carries its `point`; `UiOrderM` (one model
+  and one `OrderUiMapper` in `presentation/model` and `presentation/mapper`, shared by list and details) holds `number`/`distanceMeters` with `@Composable` `numberText`/`distanceText` getters
+  that read `order_number`, `distance_meters`, `distance_kilometers` from `strings.xml` (`orderNumberText`,
+  `distanceText`; `formatDistance` only rounds and picks the unit). Order details state reads points from
+  `order.pickup/dropoff`; create order shows `distanceText(route.distanceMeters)`. `AddressFieldState` stays separate: it is editable
+  form state with a nullable point.

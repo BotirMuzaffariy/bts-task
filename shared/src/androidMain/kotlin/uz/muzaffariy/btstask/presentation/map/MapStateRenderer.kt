@@ -22,7 +22,7 @@ import uz.muzaffariy.btstask.domain.model.DomainGeoPointM
 import java.lang.ref.WeakReference
 
 private const val PRIMARY_ROUTE_COLOR = 0xFF4CAF50.toInt()
-private const val SECONDARY_ROUTE_COLOR = 0xFF2979FF.toInt()
+private const val SECONDARY_ROUTE_COLOR = 0xFF8E8E93.toInt()
 private const val ROUTE_WIDTH_DP = 5f
 private const val SECONDARY_DASH_DP = 10f
 private const val SECONDARY_GAP_DP = 6f
@@ -49,6 +49,7 @@ internal class MapStateRenderer(
     private val map = mapView.mapWindow.map
     private val objects: MapObjectCollection = map.mapObjects.addCollection()
     private val placemarks = mutableMapOf<MarkerId, PlacemarkMapObject>()
+    private val pickupHalo = mutableMapOf<MarkerId, Boolean>()
     private val polylines = mutableMapOf<PolylineId, PolylineMapObject>()
     private var lastCameraRequestId: Long? = null
     private var bottomInsetPx = 0f
@@ -98,6 +99,7 @@ internal class MapStateRenderer(
         mapView.mapWindow.removeSizeChangedListener(sizeListenerReference)
         placemarks.values.filter { it.isValid }.forEach { it.setDragListener(null) }
         placemarks.clear()
+        pickupHalo.clear()
         polylines.clear()
         if (objects.isValid) map.mapObjects.remove(objects)
     }
@@ -105,14 +107,27 @@ internal class MapStateRenderer(
     private fun renderMarkers(markers: List<MapMarker>) {
         val wantedIds = markers.map { it.id }.toSet()
         placemarks.keys.filterNot { it in wantedIds }.forEach { id ->
+            pickupHalo.remove(id)
             placemarks.remove(id)?.takeIf { it.isValid }?.let { objects.remove(it) }
         }
         markers.forEach { marker ->
             val placemark = placemarks.getOrPut(marker.id) { createPlacemark(marker.id) }
+            applyPickupHalo(marker, placemark)
             val point = Point(marker.point.latitude, marker.point.longitude)
             if (placemark.geometry != point) placemark.geometry = point
             placemark.isDraggable = marker.isDraggable
         }
+    }
+
+    /** Re-sets the pickup icon only when its style changed, since the same marker id is reused across states. */
+    private fun applyPickupHalo(
+        marker: MapMarker,
+        placemark: PlacemarkMapObject,
+    ) {
+        if (marker.id != MarkerId.Pickup || pickupHalo[marker.id] == marker.hasHalo) return
+        pickupHalo[marker.id] = marker.hasHalo
+        val icon = if (marker.hasHalo) icons.pickupWithHalo else icons.pickupWithoutHalo
+        placemark.setIcon(icon, IconStyle().setAnchor(PointF(CENTER_ANCHOR, CENTER_ANCHOR)))
     }
 
     private fun createPlacemark(id: MarkerId): PlacemarkMapObject {
@@ -121,7 +136,7 @@ internal class MapStateRenderer(
         placemark.setDragListener(WeakReference(dragListener))
         val (icon, anchorY, zIndex) =
             when (id) {
-                MarkerId.Pickup -> Triple(icons.pickup, CENTER_ANCHOR, PICKUP_Z_INDEX)
+                MarkerId.Pickup -> Triple(icons.pickupWithHalo, CENTER_ANCHOR, PICKUP_Z_INDEX)
                 MarkerId.Dropoff -> Triple(icons.dropoff, DROPOFF_ANCHOR_Y, DROPOFF_Z_INDEX)
                 MarkerId.User -> Triple(icons.user, CENTER_ANCHOR, USER_Z_INDEX)
             }

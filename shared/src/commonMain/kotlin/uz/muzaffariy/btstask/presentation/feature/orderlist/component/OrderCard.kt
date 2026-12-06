@@ -19,7 +19,7 @@ import uz.muzaffariy.btstask.presentation.designsystem.BtsCorners
 import uz.muzaffariy.btstask.presentation.designsystem.BtsDimens
 import uz.muzaffariy.btstask.presentation.designsystem.BtsSpacing
 import uz.muzaffariy.btstask.presentation.designsystem.component.BtsAddressBlock
-import uz.muzaffariy.btstask.presentation.feature.orderlist.model.UiOrderM
+import uz.muzaffariy.btstask.presentation.model.UiOrderM
 
 /** Clickable order summary: distance and number, divider, then the address block. */
 @Composable

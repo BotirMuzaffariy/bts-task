@@ -21,7 +21,7 @@ class FakeOrderRepository(
     /** Queries passed to [observeOrders], in call order. */
     val observedQueries = mutableListOf<String>()
 
-    /** When set, every [observeOrders] flow throws this on collection. */
+    /** When set, every [observeOrders] and [observeOrder] flow throws this on collection. */
     var observeFailure: Throwable? = null
 
     /** Sets (and emits) the orders returned for [query]; unconfigured queries return an empty flow. */
@@ -41,7 +41,23 @@ class FakeOrderRepository(
         }
     }
 
-    override fun observeOrder(orderId: Long): Flow<DomainOrderM?> = emptyFlow()
+    private val ordersById = mutableMapOf<Long, MutableStateFlow<DomainOrderM?>>()
+
+    /** Sets (and emits) the order returned for [orderId]; null means "does not exist". Unconfigured ids never emit. */
+    fun setOrder(
+        orderId: Long,
+        order: DomainOrderM?,
+    ) {
+        ordersById.getOrPut(orderId) { MutableStateFlow(order) }.value = order
+    }
+
+    override fun observeOrder(orderId: Long): Flow<DomainOrderM?> {
+        val failure = observeFailure
+        return when {
+            failure != null -> flow { throw failure }
+            else -> ordersById[orderId] ?: emptyFlow()
+        }
+    }
 
     override suspend fun insertOrder(order: DomainNewOrderM): InsertOrderResult {
         insertedOrders += order
