@@ -12,6 +12,12 @@ A **Kotlin Multiplatform + Compose Multiplatform** app with three screens on top
 
 All orders are stored in and read from the device's local database (Room KMP).
 
+## Screenshots
+
+| Order list | Order details | Create order |
+|:---:|:---:|:---:|
+| <img src="docs/screenshots/list.png" width="250" alt="Order list"/> | <img src="docs/screenshots/details.png" width="250" alt="Order details"/> | <img src="docs/screenshots/create.png" width="250" alt="Create order"/> |
+
 ## Requirements
 
 - Android 8.0+ (`minSdk 26`), iOS 15.0+
